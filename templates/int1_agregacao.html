@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Lição 1 — Funções de Agregação{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--int-bg);color:var(--int)">🚀 INTERMEDIÁRIO</span>
+        <h1>Funções de Agregação — Resumindo Dados</h1>
+        <p>Lição {{ licao }} · COUNT, SUM, AVG, MIN e MAX</p>
+    </div>
+
+    <!-- ====== 1. MOTIVAÇÃO ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">💡</span> Por que precisamos disso?</div>
+
+        <p>Até agora, cada query que você escreveu retornava <strong>linhas individuais</strong> — um país por linha, uma exportação por linha. Mas e se você quiser saber:</p>
+
+        <ul>
+            <li><strong>Quantos</strong> países existem no banco?</li>
+            <li>Qual a <strong>média</strong> de IDH?</li>
+            <li>Qual o <strong>maior</strong> PIB?</li>
+            <li>Qual a <strong>população total</strong> de todos os países?</li>
+        </ul>
+
+        <p>Essas perguntas não pedem linhas individuais — pedem um <strong>resumo</strong>. Para isso, existem as <strong>funções de agregação</strong>. Elas transformam MUITAS linhas em UM único resultado.</p>
+    </div>
+
+    <!-- ====== 2. COUNT(*) ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🔢</span> COUNT(*) — Contando linhas</div>
+
+        <p>A função mais simples: <strong>quantas linhas existem?</strong></p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total_paises</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>Leia assim: <em>"Conte todas as linhas da tabela paises e chame o resultado de total_paises."</em></p>
+
+        <p><code>COUNT(*)</code> conta <strong>quantas linhas existem</strong>. O resultado é UM único número — não uma lista de países, mas um resumo.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT COUNT(*) AS total_paises FROM paises</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+
+        <p style="margin-top:1rem;">Podemos combinar com <code>WHERE</code> para contar apenas um subconjunto:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total_europeus</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> continente <span class="op">=</span> <span class="str">'Europa'</span>
+        </div>
+
+        <p><em>"Quantos países europeus temos no banco?"</em> — o WHERE filtra primeiro, depois o COUNT conta o que sobrou.</p>
+    </div>
+
+    <!-- ====== 3. SUM() ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">➕</span> SUM() — Somando valores</div>
+
+        <p>E se quisermos a <strong>população total</strong> de todos os 30 países? Precisamos somar os valores de uma coluna numérica:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">SUM</span>(populacao_milhoes) <span class="kw">AS</span> <span class="alias">populacao_total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p><code>SUM</code> soma todos os valores da coluna <code>populacao_milhoes</code>. O resultado é um único número: a população total de todos os 30 países somados.</p>
+    </div>
+
+    <!-- ====== 4. AVG() ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📊</span> AVG() — Calculando a média</div>
+
+        <p><code>AVG</code> vem de <em>average</em> (média em inglês). Calcula a <strong>média aritmética</strong> de uma coluna numérica.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">AVG</span>(idh) <span class="kw">AS</span> <span class="alias">idh_medio</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>O resultado pode ter muitas casas decimais. Para arredondar, use <code>ROUND</code> (que você já conhece das lições anteriores):</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>Podemos combinar com WHERE para calcular a média de um grupo específico:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio_amsul</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> continente <span class="op">=</span> <span class="str">'América do Sul'</span>
+        </div>
+
+        <p><em>"Qual a média de IDH dos países da América do Sul?"</em></p>
+    </div>
+
+    <!-- ====== 5. MIN() e MAX() ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">↕️</span> MIN() e MAX() — Extremos</div>
+
+        <p><code>MIN</code> encontra o <strong>menor</strong> valor de uma coluna. <code>MAX</code> encontra o <strong>maior</strong>. Podemos usar ambos na mesma query:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">MIN</span>(idh) <span class="kw">AS</span> <span class="alias">menor_idh</span>,
+       <span class="fn">MAX</span>(idh) <span class="kw">AS</span> <span class="alias">maior_idh</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>Isso responde: <em>"Qual o menor e o maior IDH entre todos os países?"</em></p>
+
+        <p>Mas e se quisermos saber <strong>qual país</strong> tem o menor IDH? Podemos usar uma <strong>subquery</strong> (consulta dentro de outra consulta) — veremos isso em detalhes em lições futuras, mas aqui vai uma prévia:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome, idh
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> idh <span class="op">=</span> (<span class="kw">SELECT</span> <span class="fn">MIN</span>(idh) <span class="kw">FROM</span> <span class="tbl">paises</span>)
+        </div>
+
+        <p>Leia: <em>"Selecione o nome e IDH do país cujo IDH é igual ao menor IDH da tabela."</em> A parte entre parênteses é executada primeiro e retorna um número, que é então usado na comparação.</p>
+    </div>
+
+    <!-- ====== 6. COUNT(*) vs COUNT(coluna) ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">⚠️</span> COUNT(*) vs COUNT(coluna) — Uma diferença importante</div>
+
+        <p>Existe uma diferença sutil entre <code>COUNT(*)</code> e <code>COUNT(coluna)</code>:</p>
+
+        <ul>
+            <li><code>COUNT(*)</code> conta <strong>todas</strong> as linhas, mesmo que tenham valores vazios (NULL).</li>
+            <li><code>COUNT(coluna)</code> conta apenas as linhas onde aquela coluna <strong>não é NULL</strong>.</li>
+        </ul>
+
+        <p>Veja na prática:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span>
+    <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>,
+    <span class="fn">COUNT</span>(ano_independencia) <span class="kw">AS</span> <span class="alias">com_independencia</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>Alguns países não têm data de independência registrada (o valor é NULL). <code>COUNT(*)</code> conta todos eles, mas <code>COUNT(ano_independencia)</code> ignora as linhas onde esse campo está vazio.</p>
+    </div>
+
+    <!-- ====== 7. COMBINANDO MÚLTIPLAS AGREGAÇÕES ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🔗</span> Combinando múltiplas agregações</div>
+
+        <p>Você pode usar várias funções de agregação no mesmo SELECT para obter um <strong>panorama completo</strong> em uma única query:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span>
+    <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total_paises</span>,
+    <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio</span>,
+    <span class="fn">SUM</span>(populacao_milhoes) <span class="kw">AS</span> <span class="alias">pop_total</span>,
+    <span class="fn">MIN</span>(pib_per_capita_usd) <span class="kw">AS</span> <span class="alias">menor_pib_pc</span>,
+    <span class="fn">MAX</span>(pib_per_capita_usd) <span class="kw">AS</span> <span class="alias">maior_pib_pc</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>Uma única query que responde: quantos países temos, qual o IDH médio, a população total, o menor e o maior PIB per capita. Tudo em <strong>uma linha de resultado</strong>.</p>
+    </div>
+
+    <!-- ====== 8. CONCEITO-CHAVE ====== -->
+    <div class="section fade-up">
+        <div class="concept-card info">
+            <h4>Conceito-chave</h4>
+            <p>Funções de agregação transformam <strong>muitas linhas</strong> em <strong>uma linha</strong> de resultado. Elas "colapsam" a tabela inteira (ou as linhas filtradas pelo WHERE) em um único resumo.</p>
+            <p style="margin-top:0.5rem;">Na próxima lição, veremos como <strong>agrupar</strong> — por exemplo, calcular a média de IDH <strong>por continente</strong>, em vez de um único número para todos os países. Isso é o <code>GROUP BY</code>.</p>
+        </div>
+    </div>
+
+    <!-- ====== EDITOR SQL ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🧪</span> Experimente!</div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT COUNT(*) AS total_paises\nFROM paises')">Exemplo: COUNT total</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT ROUND(AVG(idh), 3) AS idh_medio\nFROM paises\nWHERE continente = \'América do Sul\'')">Exemplo: AVG do IDH</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT SUM(populacao_milhoes) AS pop_total\nFROM paises')">Exemplo: SUM população</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT\n    COUNT(*) AS total,\n    COUNT(ano_independencia) AS com_independencia\nFROM paises')">Exemplo: COUNT(*) vs COUNT(coluna)</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT\n    COUNT(*) AS total_paises,\n    ROUND(AVG(idh), 3) AS idh_medio,\n    SUM(populacao_milhoes) AS pop_total,\n    MIN(pib_per_capita_usd) AS menor_pib_pc,\n    MAX(pib_per_capita_usd) AS maior_pib_pc\nFROM paises')">Exemplo: Panorama completo</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">-- Escreva sua query aqui</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>🏆 Desafio</h4>
+        <p class="challenge-desc">Descubra: quantos projetos de cooperação existem na tabela <code style="color:#fbbf24">projetos_cooperacao</code>? Qual é o orçamento total (SUM) e médio (AVG) desses projetos? Qual o maior orçamento individual (MAX)?</p>
+        <p style="margin-top:0.5rem;font-size:0.85rem;opacity:0.8;">Dica: use COUNT(*), SUM(orcamento_milhoes_usd), ROUND(AVG(orcamento_milhoes_usd), 2) e MAX(orcamento_milhoes_usd) na mesma query.</p>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">← Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Próxima →</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+</script>
+{% endblock %}

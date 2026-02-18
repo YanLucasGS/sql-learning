@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Lição 5 — Subqueries & CASE WHEN{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--int-bg);color:var(--int)">🚀 INTERMEDIÁRIO</span>
+        <h1>Subqueries e CASE — Queries Avançadas</h1>
+        <p>Lição {{ licao }} · Queries dentro de queries e lógica condicional</p>
+    </div>
+
+    <!-- ====== 1. MOTIVAÇÃO SUBQUERIES ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">❓</span> Que problema a subquery resolve?</div>
+
+        <p>Às vezes, uma query precisa do <strong>resultado de outra query</strong>. Por exemplo:</p>
+
+        <p><em>"Quais países têm PIB acima da média?"</em></p>
+
+        <p>Para responder, primeiro você precisa saber <strong>qual é a média</strong>. Só depois pode filtrar os países. São duas perguntas — e a segunda depende da primeira.</p>
+
+        <p><strong>Uma subquery é uma query DENTRO de outra query.</strong> A subquery executa primeiro, produz um resultado, e a query externa usa esse resultado.</p>
+    </div>
+
+    <!-- ====== 2. SUBQUERY NO WHERE ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🔍</span> Subquery no WHERE</div>
+
+        <p>Vamos resolver o problema passo a passo.</p>
+
+        <p><strong>Passo 1:</strong> Calcular a média do PIB:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="fn">AVG</span>(pib_bilhoes_usd) <span class="kw">FROM</span> <span class="tbl">paises</span>
+        </div>
+
+        <p>Essa query retorna um número (a média). Agora podemos usar esse número como filtro.</p>
+
+        <p><strong>Passo 2:</strong> Usar o resultado como filtro no WHERE:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> pib_bilhoes_usd <span class="op">></span> (
+    <span class="kw">SELECT</span> <span class="fn">AVG</span>(pib_bilhoes_usd) <span class="kw">FROM</span> <span class="tbl">paises</span>
+)
+<span class="kw">ORDER BY</span> pib_bilhoes_usd <span class="kw">DESC</span>
+        </div>
+
+        <p>A subquery (entre parênteses) executa <strong>primeiro</strong> e retorna um número. Depois, a query externa usa esse número no WHERE como se fosse um valor fixo.</p>
+
+        <p>É como se o SQL substituísse a subquery pelo resultado: <code>WHERE pib_bilhoes_usd > 2200</code> (por exemplo).</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT nome, pib_bilhoes_usd
+FROM paises
+WHERE pib_bilhoes_usd > (
+    SELECT AVG(pib_bilhoes_usd) FROM paises
+)
+ORDER BY pib_bilhoes_usd DESC</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+    </div>
+
+    <!-- ====== 3. SUBQUERY COM IN ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📋</span> Subquery com IN</div>
+
+        <p>Já usamos <code>IN</code> com listas fixas, como <code>WHERE continente IN ('Europa', 'Ásia')</code>. Mas e se a lista precisar vir de outra tabela?</p>
+
+        <p>A subquery pode gerar essa lista dinamicamente:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome <span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> id <span class="kw">IN</span> (
+    <span class="kw">SELECT</span> pais_id <span class="kw">FROM</span> <span class="tbl">membros_org</span> <span class="kw">WHERE</span> org_id <span class="op">=</span> <span class="num">5</span>
+)
+        </div>
+
+        <p>Como funciona:</p>
+        <ul>
+            <li>A subquery retorna os IDs dos países que são membros da organização com <code>org_id = 5</code> (MERCOSUL).</li>
+            <li>A query externa busca os <strong>nomes</strong> desses países na tabela <code>paises</code>.</li>
+        </ul>
+
+        <p>Essa query faz o <strong>mesmo</strong> que um JOIN, mas é escrita de forma diferente. Às vezes a lógica fica mais clara com subquery, às vezes com JOIN — depende do caso.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">SELECT nome FROM paises
+WHERE id IN (
+    SELECT pais_id FROM membros_org WHERE org_id = 5
+)</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== 4. SUBQUERY NO FROM ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📊</span> Subquery no FROM (tabela derivada)</div>
+
+        <p>Às vezes queremos filtrar o resultado de uma agregação sem usar HAVING. Podemos colocar a subquery no <code>FROM</code>, criando uma "tabela temporária":</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, idh_medio
+<span class="kw">FROM</span> (
+    <span class="kw">SELECT</span> continente, <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio</span>
+    <span class="kw">FROM</span> <span class="tbl">paises</span>
+    <span class="kw">GROUP BY</span> continente
+) <span class="kw">AS</span> <span class="alias">resumo</span>
+<span class="kw">WHERE</span> idh_medio <span class="op">></span> <span class="num">0.8</span>
+        </div>
+
+        <p>A subquery no FROM funciona assim:</p>
+        <ul>
+            <li>A subquery interna calcula o IDH médio por continente e cria uma "tabela" chamada <code>resumo</code>.</li>
+            <li>A query externa consulta essa tabela temporária e filtra apenas continentes com IDH médio acima de 0.8.</li>
+        </ul>
+
+        <p>É como criar uma planilha intermediária e depois filtrar os dados dela.</p>
+    </div>
+
+    <!-- ====== 5. INFO: SUBQUERY VS JOIN ====== -->
+    <div class="section fade-up">
+        <div class="concept-card info">
+            <strong>Subquery vs JOIN</strong> — Muitas vezes fazem a mesma coisa. JOINs tendem a ser mais eficientes e legíveis para conectar tabelas. Use subqueries quando a lógica fica mais clara assim, especialmente para comparações com agregações (como "acima da média").
+        </div>
+    </div>
+
+    <!-- ====== 6. CASE WHEN — INTRODUÇÃO ====== -->
+    <div class="section fade-up" style="border-top:3px solid var(--int);padding-top:2rem;">
+        <div class="section-title"><span class="section-icon">🔀</span> CASE WHEN — Lógica condicional</div>
+
+        <p><strong>Que problema o CASE WHEN resolve?</strong></p>
+
+        <p>Às vezes você quer criar categorias a partir dos dados. Por exemplo: classificar países pelo IDH como "Muito Alto", "Alto", "Médio" ou "Baixo". O dado bruto é um número (0.765), mas para um relatório você quer uma <strong>classificação legível</strong>.</p>
+
+        <p><strong>CASE WHEN funciona como um IF/ELSE dentro do SQL.</strong> Permite criar categorias, classificações e regras diretamente na query.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome, idh,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> idh <span class="op">>=</span> <span class="num">0.8</span> <span class="kw">THEN</span> <span class="str">'Muito Alto'</span>
+        <span class="kw">WHEN</span> idh <span class="op">>=</span> <span class="num">0.7</span> <span class="kw">THEN</span> <span class="str">'Alto'</span>
+        <span class="kw">WHEN</span> idh <span class="op">>=</span> <span class="num">0.55</span> <span class="kw">THEN</span> <span class="str">'Médio'</span>
+        <span class="kw">ELSE</span> <span class="str">'Baixo'</span>
+    <span class="kw">END</span> <span class="kw">AS</span> <span class="alias">classificacao</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> idh <span class="kw">DESC</span>
+        </div>
+
+        <p>Cada parte explicada:</p>
+        <ul>
+            <li><code>CASE</code> — início da regra condicional.</li>
+            <li><code>WHEN idh >= 0.8 THEN 'Muito Alto'</code> — se o IDH for maior ou igual a 0.8, classifica como "Muito Alto".</li>
+            <li><code>WHEN idh >= 0.7 THEN 'Alto'</code> — senão, se for >= 0.7, classifica como "Alto". As condições são testadas <strong>em ordem</strong> — a primeira que for verdadeira vence.</li>
+            <li><code>ELSE 'Baixo'</code> — se nenhuma condição anterior foi atendida, cai aqui.</li>
+            <li><code>END</code> — fim da regra.</li>
+            <li><code>AS classificacao</code> — nome da nova coluna criada.</li>
+        </ul>
+
+        <div class="sql-editor">
+            <textarea id="editor-3">SELECT nome, idh,
+    CASE
+        WHEN idh >= 0.8 THEN 'Muito Alto'
+        WHEN idh >= 0.7 THEN 'Alto'
+        WHEN idh >= 0.55 THEN 'Médio'
+        ELSE 'Baixo'
+    END AS classificacao
+FROM paises
+ORDER BY idh DESC</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-3" onclick="executarSQL('editor-3','result-3','btn-3')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-3"></div>
+    </div>
+
+    <!-- ====== 7. CASE COM CONTEXTO: PORTE ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🏙️</span> CASE WHEN — Porte dos países</div>
+
+        <p>Outro exemplo prático: classificar países pelo tamanho da população.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome, populacao_milhoes,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> populacao_milhoes <span class="op">></span> <span class="num">200</span> <span class="kw">THEN</span> <span class="str">'Gigante (200M+)'</span>
+        <span class="kw">WHEN</span> populacao_milhoes <span class="op">></span> <span class="num">50</span> <span class="kw">THEN</span> <span class="str">'Grande (50-200M)'</span>
+        <span class="kw">WHEN</span> populacao_milhoes <span class="op">></span> <span class="num">10</span> <span class="kw">THEN</span> <span class="str">'Médio (10-50M)'</span>
+        <span class="kw">ELSE</span> <span class="str">'Pequeno (&lt;10M)'</span>
+    <span class="kw">END</span> <span class="kw">AS</span> <span class="alias">porte</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> populacao_milhoes <span class="kw">DESC</span>
+        </div>
+
+        <p>Note que a lógica é a mesma: testamos as condições do maior para o menor. Um país com 300 milhões cai no primeiro WHEN e para ali — não chega a testar os seguintes.</p>
+    </div>
+
+    <!-- ====== 8. CASE DENTRO DE AGREGAÇÃO ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📊</span> CASE dentro de agregação</div>
+
+        <p>Agora uma técnica poderosa: usar CASE <strong>dentro</strong> de uma função de agregação como COUNT.</p>
+
+        <p>Pergunta: <em>"Em cada continente, quantos países têm IDH alto (>= 0.8) e quantos têm IDH baixo (< 0.8)?"</em></p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente,
+    <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> <span class="alias">total</span>,
+    <span class="fn">COUNT</span>(<span class="kw">CASE WHEN</span> idh <span class="op">>=</span> <span class="num">0.8</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">END</span>) <span class="kw">AS</span> <span class="alias">idh_alto</span>,
+    <span class="fn">COUNT</span>(<span class="kw">CASE WHEN</span> idh <span class="op"><</span> <span class="num">0.8</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">END</span>) <span class="kw">AS</span> <span class="alias">idh_baixo</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+        </div>
+
+        <p>Como funciona:</p>
+        <ul>
+            <li><code>COUNT(CASE WHEN idh >= 0.8 THEN 1 END)</code> — para cada linha, o CASE retorna <code>1</code> se a condição for verdadeira, ou <strong>nada</strong> (NULL) se for falsa. O COUNT conta apenas os valores não-NULL, ou seja, só conta as linhas que atendem a condição.</li>
+            <li>Sem ELSE, o CASE retorna NULL por padrão — e NULL é ignorado pelo COUNT.</li>
+        </ul>
+
+        <p>Essa técnica permite criar várias contagens condicionais em uma única query, sem precisar rodar queries separadas.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-4">SELECT continente,
+    COUNT(*) AS total,
+    COUNT(CASE WHEN idh >= 0.8 THEN 1 END) AS idh_alto,
+    COUNT(CASE WHEN idh < 0.8 THEN 1 END) AS idh_baixo
+FROM paises
+GROUP BY continente</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-4" onclick="executarSQL('editor-4','result-4','btn-4')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-4"></div>
+    </div>
+
+    <!-- ====== 9. TIP: CASE WHEN É ESSENCIAL ====== -->
+    <div class="section fade-up">
+        <div class="concept-card tip">
+            <strong>CASE WHEN é uma das ferramentas mais úteis para relatórios e dashboards.</strong> Permite transformar dados brutos em categorias compreensíveis. Sempre que precisar classificar, rotular ou contar condicionalmente, pense em CASE WHEN.
+        </div>
+    </div>
+
+    <!-- ====== 10. EXEMPLOS PARA CARREGAR ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🧪</span> Experimente!</div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-5', 'SELECT nome, pib_bilhoes_usd\nFROM paises\nWHERE pib_bilhoes_usd > (\n    SELECT AVG(pib_bilhoes_usd) FROM paises\n)\nORDER BY pib_bilhoes_usd DESC')">Exemplo: PIB acima da média</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-5', 'SELECT nome FROM paises\nWHERE id IN (\n    SELECT pais_id FROM membros_org WHERE org_id = 5\n)')">Exemplo: Membros do MERCOSUL (IN)</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-5', 'SELECT continente, idh_medio\nFROM (\n    SELECT continente, ROUND(AVG(idh), 3) AS idh_medio\n    FROM paises\n    GROUP BY continente\n) AS resumo\nWHERE idh_medio > 0.8')">Exemplo: Subquery no FROM</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-5', 'SELECT nome, idh,\n    CASE\n        WHEN idh >= 0.8 THEN \'Muito Alto\'\n        WHEN idh >= 0.7 THEN \'Alto\'\n        WHEN idh >= 0.55 THEN \'Médio\'\n        ELSE \'Baixo\'\n    END AS classificacao\nFROM paises\nORDER BY idh DESC')">Exemplo: CASE classificação IDH</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-5', 'SELECT nome, populacao_milhoes,\n    CASE\n        WHEN populacao_milhoes > 200 THEN \'Gigante (200M+)\'\n        WHEN populacao_milhoes > 50 THEN \'Grande (50-200M)\'\n        WHEN populacao_milhoes > 10 THEN \'Médio (10-50M)\'\n        ELSE \'Pequeno (<10M)\'\n    END AS porte\nFROM paises\nORDER BY populacao_milhoes DESC')">Exemplo: CASE porte dos países</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-5">-- Clique nos exemplos acima ou escreva sua query</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-5" onclick="executarSQL('editor-5','result-5','btn-5')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-5"></div>
+    </div>
+
+    <!-- ====== 11. DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>🏆 Desafio</h4>
+        <p class="challenge-desc">Classifique os países em faixas de PIB per capita:</p>
+        <ul style="color:#e2e8f0;font-size:0.9rem;">
+            <li><strong>'Rico'</strong> — PIB per capita acima de 30000</li>
+            <li><strong>'Renda Média'</strong> — PIB per capita entre 10000 e 30000</li>
+            <li><strong>'Em Desenvolvimento'</strong> — PIB per capita abaixo de 10000</li>
+        </ul>
+        <p class="challenge-desc">Depois, <strong>conte quantos países há em cada faixa</strong> usando GROUP BY.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:0.5rem;">
+            <span style="background:rgba(251,191,36,0.2);padding:4px 10px;border-radius:6px;font-size:0.8rem;color:#fbbf24;">Dica: Use CASE WHEN no SELECT para criar a faixa</span>
+            <span style="background:rgba(251,191,36,0.2);padding:4px 10px;border-radius:6px;font-size:0.8rem;color:#fbbf24;">Dica: PIB per capita = pib_bilhoes_usd * 1000 / populacao_milhoes</span>
+            <span style="background:rgba(251,191,36,0.2);padding:4px 10px;border-radius:6px;font-size:0.8rem;color:#fbbf24;">Dica: GROUP BY com o mesmo CASE ou use subquery no FROM</span>
+        </div>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">← Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Próxima →</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+    setupEditor('editor-3', 'result-3', 'btn-3');
+    setupEditor('editor-4', 'result-4', 'btn-4');
+    setupEditor('editor-5', 'result-5', 'btn-5');
+</script>
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Lição 3 — HAVING{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--int-bg);color:var(--int)">🚀 INTERMEDIÁRIO</span>
+        <h1>HAVING — Filtrando Grupos</h1>
+        <p>Lição {{ licao }} · A diferença entre WHERE e HAVING</p>
+    </div>
+
+    <!-- ====== 1. MOTIVAÇÃO ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">💡</span> Por que precisamos disso?</div>
+
+        <p>Você aprendeu GROUP BY e agora sabe agrupar dados. Mas e se quiser ver <strong>apenas os grupos que atendem uma condição</strong>?</p>
+
+        <p>Por exemplo: <em>"Quais continentes têm mais de 5 países?"</em></p>
+
+        <p>Seu primeiro instinto pode ser usar WHERE — afinal, WHERE serve para filtrar, certo? Mas há um problema: <strong>WHERE filtra linhas individuais, não grupos</strong>. Quando queremos filtrar o resultado de uma agregação (como COUNT(*) > 5), precisamos de algo diferente.</p>
+    </div>
+
+    <!-- ====== 2. O PROBLEMA ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">❌</span> O problema — por que WHERE não funciona aqui</div>
+
+        <p>Veja esta tentativa (que <strong>vai dar erro</strong>):</p>
+
+        <div class="sql-block" style="opacity:0.7;">
+<span class="cm">-- ERRO! Não funciona:</span>
+<span class="kw">SELECT</span> continente, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="fn">COUNT</span>(*) <span class="op">></span> <span class="num">5</span>
+<span class="kw">GROUP BY</span> continente
+        </div>
+
+        <p>Por que isso falha? Lembre da ordem de execução do SQL:</p>
+
+        <ol>
+            <li><strong>FROM</strong> — pega a tabela.</li>
+            <li><strong>WHERE</strong> — filtra linhas individuais.</li>
+            <li><strong>GROUP BY</strong> — agrupa os dados.</li>
+            <li>Funções de agregação (COUNT, AVG, etc.) — calculadas sobre cada grupo.</li>
+        </ol>
+
+        <p>O WHERE executa no passo 2, <strong>antes</strong> do GROUP BY (passo 3). Nesse momento, o COUNT(*) ainda não foi calculado! O SQL não sabe qual é o total de cada grupo porque os grupos nem existem ainda.</p>
+    </div>
+
+    <!-- ====== 3. A SOLUÇÃO — HAVING ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">✅</span> A solução — HAVING</div>
+
+        <p>O <code>HAVING</code> funciona como o WHERE, mas para <strong>grupos</strong>. Ele executa <strong>depois</strong> do GROUP BY, quando as agregações já foram calculadas:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(*) <span class="op">></span> <span class="num">5</span>
+        </div>
+
+        <p>Leia: <em>"Agrupe os países por continente, conte quantos tem em cada grupo, e mostre apenas os continentes que têm mais de 5 países."</em></p>
+
+        <p>O HAVING vem <strong>depois</strong> do GROUP BY — exatamente porque precisa que os grupos já existam para poder filtrá-los.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT continente, COUNT(*) AS total
+FROM paises
+GROUP BY continente
+HAVING COUNT(*) > 5</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+    </div>
+
+    <!-- ====== 4. WHERE vs HAVING ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">⚔️</span> WHERE vs HAVING — a comparação definitiva</div>
+
+        <p>Esta é a distinção mais importante desta lição:</p>
+
+        <ul>
+            <li><strong>WHERE</strong> filtra <strong>linhas individuais</strong>, executa <strong>antes</strong> do GROUP BY.</li>
+            <li><strong>HAVING</strong> filtra <strong>grupos</strong>, executa <strong>depois</strong> do GROUP BY.</li>
+        </ul>
+
+        <p>Veja um exemplo que usa <strong>os dois juntos</strong>:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente,
+       <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> populacao_milhoes <span class="op">></span> <span class="num">10</span>
+<span class="kw">GROUP BY</span> continente
+<span class="kw">HAVING</span> <span class="fn">AVG</span>(idh) <span class="op">></span> <span class="num">0.75</span>
+<span class="kw">ORDER BY</span> idh_medio <span class="kw">DESC</span>
+        </div>
+
+        <p>Vamos acompanhar a execução passo a passo:</p>
+
+        <ol>
+            <li><strong>FROM paises</strong> — pega a tabela completa (30 países).</li>
+            <li><strong>WHERE populacao_milhoes > 10</strong> — filtra: mantém apenas países com mais de 10 milhões de habitantes. Países menores são removidos.</li>
+            <li><strong>GROUP BY continente</strong> — agrupa os países restantes por continente.</li>
+            <li><strong>HAVING AVG(idh) > 0.75</strong> — calcula a média de IDH de cada grupo e remove os continentes onde essa média é 0.75 ou menos.</li>
+            <li><strong>SELECT</strong> — monta o resultado: continente e idh_medio.</li>
+            <li><strong>ORDER BY idh_medio DESC</strong> — ordena do maior IDH médio para o menor.</li>
+        </ol>
+
+        <p>Perceba: WHERE removeu <strong>países</strong> (linhas), HAVING removeu <strong>continentes</strong> (grupos). São filtros em momentos diferentes do processo.</p>
+    </div>
+
+    <!-- ====== 5. MAIS EXEMPLOS ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🌍</span> Mais exemplos práticos</div>
+
+        <p>Áreas de cooperação com 2 ou mais projetos:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> area, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">projetos_cooperacao</span>
+<span class="kw">GROUP BY</span> area
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(*) <span class="op">>=</span> <span class="num">2</span>
+        </div>
+
+        <p><em>"Mostre apenas as áreas que têm pelo menos 2 projetos."</em></p>
+
+        <p>Países que exportaram mais de 20 bilhões (20.000 milhões) em 2023:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> pais_origem_id,
+       <span class="fn">SUM</span>(valor_milhoes_usd) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">exportacoes</span>
+<span class="kw">WHERE</span> ano <span class="op">=</span> <span class="num">2023</span>
+<span class="kw">GROUP BY</span> pais_origem_id
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(valor_milhoes_usd) <span class="op">></span> <span class="num">20000</span>
+<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>
+        </div>
+
+        <p>Aqui temos WHERE e HAVING trabalhando juntos: WHERE filtra o ano (linha a linha), GROUP BY agrupa por país, e HAVING mantém apenas os países cujo total somado passa de 20.000 milhões.</p>
+    </div>
+
+    <!-- ====== 6. CONCEITO: LINK PARA ORDEM ====== -->
+    <div class="section fade-up">
+        <div class="concept-card info">
+            <h4>Ordem de execução do SQL</h4>
+            <p>Se a diferença entre WHERE e HAVING ainda não ficou totalmente clara, visite a página <a href="/ordem" style="color:var(--int);font-weight:700;">Ordem de Execução</a> para uma visão completa do pipeline SQL. Entender a ordem em que cada cláusula executa é a chave para dominar HAVING.</p>
+        </div>
+    </div>
+
+    <!-- ====== 7. RESUMO ====== -->
+    <div class="section fade-up">
+        <div class="concept-card tip">
+            <h4>Resumo</h4>
+            <ul style="margin:0.5rem 0 0 0;padding-left:1.25rem;">
+                <li>Use <strong>WHERE</strong> para filtrar <strong>linhas</strong> antes de agrupar.</li>
+                <li>Use <strong>HAVING</strong> para filtrar <strong>grupos</strong> depois de agrupar.</li>
+                <li><strong>HAVING</strong> sempre aparece <strong>depois</strong> do GROUP BY.</li>
+                <li>Dentro do HAVING, use funções de agregação (COUNT, SUM, AVG, MIN, MAX).</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ====== EDITOR SQL ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🧪</span> Experimente!</div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT continente, COUNT(*) AS total\nFROM paises\nGROUP BY continente\nHAVING COUNT(*) > 5')">Exemplo: HAVING COUNT</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT continente, ROUND(AVG(idh), 3) AS idh_medio\nFROM paises\nWHERE populacao_milhoes > 10\nGROUP BY continente\nHAVING AVG(idh) > 0.75\nORDER BY idh_medio DESC')">Exemplo: WHERE + HAVING</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT pais_origem_id, SUM(valor_milhoes_usd) AS total\nFROM exportacoes\nWHERE ano = 2023\nGROUP BY pais_origem_id\nHAVING SUM(valor_milhoes_usd) > 20000\nORDER BY total DESC')">Exemplo: Grandes exportadores 2023</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT area, COUNT(*) AS total\nFROM projetos_cooperacao\nGROUP BY area\nHAVING COUNT(*) >= 2')">Exemplo: Áreas com 2+ projetos</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">-- Escreva sua query aqui</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>🏆 Desafio</h4>
+        <p class="challenge-desc">Encontre os anos (da tabela <code style="color:#fbbf24">exportacoes</code>) em que o Brasil (<code style="color:#fbbf24">pais_origem_id = 1</code>) exportou um total (SUM) acima de 50.000 milhões de USD. Mostre o ano e o valor total, ordenado por ano.</p>
+        <p style="margin-top:0.5rem;font-size:0.85rem;opacity:0.8;">Dica: WHERE filtra o país, GROUP BY agrupa por ano, HAVING filtra pelo total, ORDER BY ordena por ano.</p>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">← Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Próxima →</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+</script>
+{% endblock %}

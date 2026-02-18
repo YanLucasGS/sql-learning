@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Lição 4 — JOINs{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--int-bg);color:var(--int)">🚀 INTERMEDIÁRIO</span>
+        <h1>JOINs — Conectando Tabelas</h1>
+        <p>Lição {{ licao }} · A ferramenta mais importante para trabalhar com bancos de dados relacionais</p>
+    </div>
+
+    <!-- ====== 1. MOTIVAÇÃO: O PROBLEMA ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">❓</span> Que problema o JOIN resolve?</div>
+
+        <p>Até agora, todas as nossas queries usaram <strong>uma tabela só</strong>. Mas o banco tem várias tabelas que se <strong>relacionam</strong> entre si.</p>
+
+        <p>A tabela <code>membros_org</code> tem colunas <code>pais_id</code> e <code>org_id</code> — mas <strong>não tem o nome do país</strong> nem o <strong>nome da organização</strong>. Esses nomes estão em <strong>outras tabelas</strong>.</p>
+
+        <p>Se você fizer <code>SELECT * FROM membros_org</code>, verá apenas números (IDs). Para ver nomes legíveis, precisamos <strong>conectar tabelas</strong>.</p>
+
+        <p><strong>JOIN é o comando que conecta duas tabelas usando uma coluna em comum.</strong></p>
+    </div>
+
+    <!-- ====== 2. ENTENDENDO AS CHAVES ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🔑</span> Entendendo as chaves (keys)</div>
+
+        <p>Cada tabela tem uma coluna <code>id</code> — um identificador único para cada linha. Na tabela <code>paises</code>, o Brasil é <code>id = 1</code>.</p>
+
+        <p>Quando outra tabela quer referenciar o Brasil, ela guarda <code>pais_id = 1</code>. Essa conexão (<code>id</code> de uma tabela ↔ <code>pais_id</code> de outra) é o que permite o JOIN.</p>
+
+        <p>Veja como as três tabelas se conectam:</p>
+
+<pre style="background:#0f172a;color:#e2e8f0;padding:1.25rem;border-radius:8px;font-size:0.9rem;line-height:1.7;overflow-x:auto;">
+paises:       id=1, nome='Brasil'
+               ↕  (conectados pelo id)
+membros_org:  pais_id=1, org_id=5
+               ↕  (conectados pelo id)
+organizacoes: id=5, sigla='MERCOSUL'
+</pre>
+
+        <p>Ou seja: <code>membros_org</code> é a tabela do "meio" que conecta países a organizações. Ela não guarda nomes — guarda apenas os IDs que apontam para as outras tabelas.</p>
+    </div>
+
+    <!-- ====== 3. INNER JOIN ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🤝</span> INNER JOIN — O mais comum</div>
+
+        <p><strong>INNER JOIN retorna apenas as linhas que têm correspondência nas DUAS tabelas.</strong> Se um registro da tabela A não tem par na tabela B, ele simplesmente não aparece no resultado.</p>
+
+        <p>Vamos ver uma query completa e entender <strong>cada linha</strong>:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> p.nome, o.sigla, m.ano_adesao
+<span class="kw">FROM</span> <span class="tbl">membros_org</span> m
+<span class="kw">JOIN</span> <span class="tbl">paises</span> p <span class="kw">ON</span> m.pais_id <span class="op">=</span> p.id
+<span class="kw">JOIN</span> <span class="tbl">organizacoes</span> o <span class="kw">ON</span> m.org_id <span class="op">=</span> o.id
+<span class="kw">WHERE</span> p.nome <span class="op">=</span> <span class="str">'Brasil'</span>
+<span class="kw">ORDER BY</span> m.ano_adesao
+        </div>
+
+        <p>Linha por linha:</p>
+        <ul>
+            <li><code>FROM membros_org m</code> — Começamos pela tabela <code>membros_org</code>. O <strong>m</strong> é um apelido (alias) para não escrever o nome completo toda vez.</li>
+            <li><code>JOIN paises p ON m.pais_id = p.id</code> — Conecta com a tabela <code>paises</code>: onde o <code>pais_id</code> do membro é igual ao <code>id</code> do país.</li>
+            <li><code>JOIN organizacoes o ON m.org_id = o.id</code> — Conecta com a tabela <code>organizacoes</code>: onde o <code>org_id</code> é igual ao <code>id</code> da organização.</li>
+            <li><code>SELECT p.nome, o.sigla, m.ano_adesao</code> — Agora podemos acessar colunas de <strong>qualquer tabela conectada</strong>. <code>p.nome</code> = nome do país, <code>o.sigla</code> = sigla da organização, <code>m.ano_adesao</code> = ano de adesão.</li>
+            <li><code>WHERE p.nome = 'Brasil'</code> — Filtra apenas o Brasil.</li>
+            <li><code>ORDER BY m.ano_adesao</code> — Ordena pelo ano de adesão.</li>
+        </ul>
+
+        <p>O prefixo <code>p.</code> / <code>o.</code> / <code>m.</code> indica de <strong>qual tabela</strong> vem a coluna. É obrigatório quando duas tabelas têm colunas com o mesmo nome (ex: ambas têm <code>id</code>).</p>
+
+        <p><strong>Leia em português:</strong> "Mostre o nome do país e a sigla da organização, conectando membros com países e organizações, apenas para o Brasil, ordenado por ano de adesão."</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT p.nome, o.sigla, m.ano_adesao
+FROM membros_org m
+JOIN paises p ON m.pais_id = p.id
+JOIN organizacoes o ON m.org_id = o.id
+WHERE p.nome = 'Brasil'
+ORDER BY m.ano_adesao</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+    </div>
+
+    <!-- ====== 4. INFO: JOIN = INNER JOIN ====== -->
+    <div class="section fade-up">
+        <div class="concept-card info">
+            <strong>JOIN = INNER JOIN.</strong> São exatamente a mesma coisa. A palavra INNER é opcional. Na prática, a maioria dos desenvolvedores escreve apenas <code>JOIN</code>.
+        </div>
+    </div>
+
+    <!-- ====== 5. SEGUNDO EXEMPLO: EXPORTAÇÕES ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📦</span> Exemplo: Exportações com nomes de países</div>
+
+        <p>Agora um caso interessante: a tabela <code>exportacoes</code> tem <strong>dois</strong> campos que referenciam a tabela <code>paises</code> — um para o país de origem (<code>pais_origem_id</code>) e outro para o destino (<code>pais_destino_id</code>).</p>
+
+        <p>Precisamos conectar a tabela <code>paises</code> <strong>duas vezes</strong> — uma para cada referência. Por isso os aliases são essenciais: <code>po</code> para "país de origem" e <code>pd</code> para "país de destino".</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> po.nome <span class="kw">AS</span> <span class="alias">origem</span>, pd.nome <span class="kw">AS</span> <span class="alias">destino</span>,
+       e.produto, e.valor_milhoes_usd
+<span class="kw">FROM</span> <span class="tbl">exportacoes</span> e
+<span class="kw">JOIN</span> <span class="tbl">paises</span> po <span class="kw">ON</span> e.pais_origem_id <span class="op">=</span> po.id
+<span class="kw">JOIN</span> <span class="tbl">paises</span> pd <span class="kw">ON</span> e.pais_destino_id <span class="op">=</span> pd.id
+<span class="kw">WHERE</span> e.ano <span class="op">=</span> <span class="num">2023</span> <span class="kw">AND</span> e.pais_origem_id <span class="op">=</span> <span class="num">1</span>
+<span class="kw">ORDER BY</span> e.valor_milhoes_usd <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">10</span>
+        </div>
+
+        <p>Sem o JOIN, veríamos apenas <code>pais_origem_id = 1, pais_destino_id = 14</code>. Com o JOIN, vemos <strong>'Brasil'</strong> e <strong>'China'</strong> — muito mais útil.</p>
+    </div>
+
+    <!-- ====== 6. LEFT JOIN ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">⬅️</span> LEFT JOIN — Mantém tudo da esquerda</div>
+
+        <p><strong>Que problema o LEFT JOIN resolve?</strong></p>
+
+        <p>E se um país não for membro de nenhuma organização? Com INNER JOIN, esse país simplesmente <strong>não apareceria</strong> no resultado — ele seria ignorado porque não tem correspondência na outra tabela.</p>
+
+        <p><strong>LEFT JOIN mantém TODAS as linhas da tabela da esquerda</strong> (a primeira tabela, depois do FROM), mesmo que não exista correspondência na tabela da direita. Onde não tem match, as colunas da direita aparecem como <code>NULL</code>.</p>
+
+        <p>Exemplo: quais países <strong>não são membros</strong> de nenhuma organização no nosso banco?</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> p.nome, m.org_id, m.ano_adesao
+<span class="kw">FROM</span> <span class="tbl">paises</span> p
+<span class="kw">LEFT JOIN</span> <span class="tbl">membros_org</span> m <span class="kw">ON</span> p.id <span class="op">=</span> m.pais_id
+<span class="kw">WHERE</span> m.org_id <span class="kw">IS NULL</span>
+        </div>
+
+        <p>Como funciona: o LEFT JOIN traz <strong>todos</strong> os países. Para aqueles que não têm nenhum registro em <code>membros_org</code>, as colunas <code>m.org_id</code> e <code>m.ano_adesao</code> ficam NULL. Depois, o <code>WHERE m.org_id IS NULL</code> filtra apenas esses — ou seja, países sem nenhuma organização.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">SELECT p.nome, m.org_id, m.ano_adesao
+FROM paises p
+LEFT JOIN membros_org m ON p.id = m.pais_id
+WHERE m.org_id IS NULL</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== 7. QUANDO USAR CADA UM ====== -->
+    <div class="section fade-up">
+        <div class="concept-card tip">
+            <strong>Quando usar cada tipo de JOIN:</strong>
+            <ul style="margin-top:0.5rem;margin-bottom:0;">
+                <li><strong>INNER JOIN:</strong> quando você quer apenas registros que existem em <strong>ambas</strong> as tabelas. Ex: "Mostre países e suas organizações" (só aparece quem é membro de algo).</li>
+                <li><strong>LEFT JOIN:</strong> quando quer <strong>todos</strong> os registros da primeira tabela, mesmo sem correspondência. Ex: "Mostre todos os países, mesmo os que não são membros de nada."</li>
+            </ul>
+            <p style="margin-bottom:0;margin-top:0.5rem;">Na prática, INNER JOIN é o mais usado (~80% das vezes).</p>
+        </div>
+    </div>
+
+    <!-- ====== 8. RIGHT JOIN e FULL OUTER JOIN ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📝</span> Outros tipos de JOIN (breve menção)</div>
+
+        <p>Existem outros dois tipos que vale conhecer, mesmo que sejam menos usados:</p>
+
+        <ul>
+            <li><strong>RIGHT JOIN</strong> = LEFT JOIN ao contrário. Mantém todas as linhas da tabela da <strong>direita</strong>, mesmo sem correspondência na esquerda. Na prática, você pode sempre inverter a ordem das tabelas e usar LEFT JOIN.</li>
+            <li><strong>FULL OUTER JOIN</strong> = mantém tudo de <strong>ambas</strong> as tabelas, com NULL onde não há correspondência. Nota: SQLite não suporta FULL OUTER JOIN diretamente.</li>
+        </ul>
+
+        <p>Na prática, <strong>LEFT JOIN resolve quase tudo</strong>. Se você dominar INNER JOIN e LEFT JOIN, já cobre 99% dos casos reais.</p>
+    </div>
+
+    <!-- ====== 9. JOIN + AGREGAÇÃO ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📊</span> Combinando JOIN com agregação</div>
+
+        <p>Agora que sabemos conectar tabelas, podemos combinar com tudo que já aprendemos: COUNT, GROUP BY, ORDER BY.</p>
+
+        <p>Pergunta: <strong>quantos membros cada organização tem?</strong></p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> o.sigla, o.nome, <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> <span class="alias">num_membros</span>
+<span class="kw">FROM</span> <span class="tbl">membros_org</span> m
+<span class="kw">JOIN</span> <span class="tbl">organizacoes</span> o <span class="kw">ON</span> m.org_id <span class="op">=</span> o.id
+<span class="kw">GROUP BY</span> o.sigla, o.nome
+<span class="kw">ORDER BY</span> num_membros <span class="kw">DESC</span>
+        </div>
+
+        <p>Sem o JOIN, teríamos apenas <code>org_id = 5, COUNT = 4</code>. Com o JOIN, vemos <code>MERCOSUL, 4</code> — muito mais informativo.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-3">SELECT o.sigla, o.nome, COUNT(*) AS num_membros
+FROM membros_org m
+JOIN organizacoes o ON m.org_id = o.id
+GROUP BY o.sigla, o.nome
+ORDER BY num_membros DESC</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-3" onclick="executarSQL('editor-3','result-3','btn-3')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-3"></div>
+    </div>
+
+    <!-- ====== 10. EXEMPLOS PARA CARREGAR ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🧪</span> Experimente!</div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-4', 'SELECT p.nome, o.sigla, m.ano_adesao\nFROM membros_org m\nJOIN paises p ON m.pais_id = p.id\nJOIN organizacoes o ON m.org_id = o.id\nWHERE p.nome = \'Brasil\'\nORDER BY m.ano_adesao')">Exemplo: Organizações do Brasil</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-4', 'SELECT po.nome AS origem, pd.nome AS destino,\n       e.produto, e.valor_milhoes_usd\nFROM exportacoes e\nJOIN paises po ON e.pais_origem_id = po.id\nJOIN paises pd ON e.pais_destino_id = pd.id\nWHERE e.ano = 2023 AND e.pais_origem_id = 1\nORDER BY e.valor_milhoes_usd DESC\nLIMIT 10')">Exemplo: Exportações do Brasil</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-4', 'SELECT p.nome, m.org_id\nFROM paises p\nLEFT JOIN membros_org m ON p.id = m.pais_id\nWHERE m.org_id IS NULL')">Exemplo: Países sem organização (LEFT JOIN)</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-4', 'SELECT o.sigla, o.nome, COUNT(*) AS num_membros\nFROM membros_org m\nJOIN organizacoes o ON m.org_id = o.id\nGROUP BY o.sigla, o.nome\nORDER BY num_membros DESC')">Exemplo: Membros por organização</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-4', 'SELECT po.nome AS origem, pd.nome AS destino, m.tipo\nFROM missoes_diplomaticas m\nJOIN paises po ON m.pais_origem_id = po.id\nJOIN paises pd ON m.pais_destino_id = pd.id\nLIMIT 15')">Exemplo: Missões diplomáticas</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-4">-- Clique nos exemplos acima ou escreva sua query</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-4" onclick="executarSQL('editor-4','result-4','btn-4')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-4"></div>
+    </div>
+
+    <!-- ====== 11. DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>🏆 Desafio</h4>
+        <p class="challenge-desc">Liste todos os projetos de cooperação (tabela <code style="color:#fbbf24">projetos_cooperacao</code>) mostrando:</p>
+        <ul style="color:#e2e8f0;font-size:0.9rem;">
+            <li>O <strong>nome do projeto</strong></li>
+            <li>O <strong>nome do país</strong> (tabela <code style="color:#fbbf24">paises</code>, conectado por <code style="color:#fbbf24">pais_id</code>)</li>
+            <li>O <strong>nome da organização financiadora</strong> (tabela <code style="color:#fbbf24">organizacoes</code>, conectado por <code style="color:#fbbf24">org_financiadora_id</code>)</li>
+            <li>A <strong>área</strong> e o <strong>orçamento</strong></li>
+        </ul>
+        <p class="challenge-desc">Ordene pelo orçamento do maior para o menor.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:0.5rem;">
+            <span style="background:rgba(251,191,36,0.2);padding:4px 10px;border-radius:6px;font-size:0.8rem;color:#fbbf24;">Dica: FROM projetos_cooperacao pc</span>
+            <span style="background:rgba(251,191,36,0.2);padding:4px 10px;border-radius:6px;font-size:0.8rem;color:#fbbf24;">Dica: JOIN paises p ON pc.pais_id = p.id</span>
+            <span style="background:rgba(251,191,36,0.2);padding:4px 10px;border-radius:6px;font-size:0.8rem;color:#fbbf24;">Dica: JOIN organizacoes o ON pc.org_financiadora_id = o.id</span>
+        </div>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">← Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Próxima →</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+    setupEditor('editor-3', 'result-3', 'btn-3');
+    setupEditor('editor-4', 'result-4', 'btn-4');
+</script>
+{% endblock %}

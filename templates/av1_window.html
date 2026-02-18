@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+{% block title %}Licao 1 — Window Functions{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--avs-bg);color:var(--avs)">AVANCADO</span>
+        <h1>Window Functions</h1>
+        <p>Licao {{ licao }} · Calcule rankings, acumulados e comparacoes sem perder linhas</p>
+    </div>
+
+    <!-- ====== SECAO 1: O PROBLEMA ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">1</span> O Problema — GROUP BY elimina linhas</div>
+
+        <p>Ate agora, quando usamos funcoes como <code>COUNT()</code> ou <code>SUM()</code> com <code>GROUP BY</code>,
+        o resultado tinha <strong>menos linhas</strong> que a tabela original.
+        O <code>GROUP BY</code> colapsa (junta) as linhas de cada grupo em uma so.</p>
+
+        <p>Por exemplo, se a tabela <code>paises</code> tem 30 linhas e voce faz
+        <code>GROUP BY continente</code>, o resultado tera apenas 5 ou 6 linhas — uma por continente.
+        As linhas individuais de cada pais desaparecem.</p>
+
+        <p><strong>Mas e se voce quiser calcular a soma do grupo E ao mesmo tempo ver cada linha individual?</strong>
+        E exatamente isso que Window Functions fazem.</p>
+
+        <div class="concept-card info">
+            <h4>Comparacao direta</h4>
+            <ul style="margin-bottom:0;">
+                <li><strong>GROUP BY</strong> = resultado com <strong>menos linhas</strong>. As linhas sao agrupadas e voce perde o detalhe individual.</li>
+                <li><strong>Window Function (OVER)</strong> = resultado com <strong>TODAS as linhas originais</strong> + uma coluna extra com o calculo do grupo.</li>
+            </ul>
+        </div>
+
+        <p>Veja a diferenca na pratica. A consulta com <code>GROUP BY</code> retorna uma linha por continente.
+        A consulta com <code>OVER()</code> retorna todas as linhas, cada uma com a soma do seu continente ao lado:</p>
+
+        <div class="sql-block">
+<span class="cm">-- Com GROUP BY: resultado tem poucas linhas (uma por grupo)</span>
+<span class="kw">SELECT</span> continente, <span class="fn">SUM</span>(populacao_milhoes) <span class="kw">AS</span> <span class="alias">soma_pop</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente</div>
+
+        <div class="sql-block" style="margin-top:0.75rem;">
+<span class="cm">-- Com OVER: resultado mantem TODAS as linhas + coluna extra</span>
+<span class="kw">SELECT</span> nome, continente, populacao_milhoes,
+       <span class="fn">SUM</span>(populacao_milhoes) <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> continente) <span class="kw">AS</span> <span class="alias">soma_continente</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>Teste as duas consultas abaixo e compare os resultados. Primeiro execute uma, observe quantas linhas retornam. Depois apague e cole a outra:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">-- Teste 1: GROUP BY (poucas linhas)
+SELECT continente, SUM(populacao_milhoes) AS soma_pop
+FROM paises
+GROUP BY continente</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+
+        <div class="sql-editor" style="margin-top:1rem;">
+            <textarea id="editor-1b">-- Teste 2: OVER (todas as linhas + coluna extra)
+SELECT nome, continente, populacao_milhoes,
+       SUM(populacao_milhoes) OVER (PARTITION BY continente) AS soma_continente
+FROM paises</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1b" onclick="executarSQL('editor-1b','result-1b','btn-1b')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-1b"></div>
+
+        <div class="concept-card tip">
+            <h4>Resumo</h4>
+            <p style="margin-bottom:0;">Window Functions adicionam uma <strong>nova coluna</strong> com o resultado do calculo — elas nunca removem linhas da tabela. Essa e a grande vantagem.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 2: SINTAXE OVER() ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">2</span> A Sintaxe OVER()</div>
+
+        <p>Toda Window Function segue esta estrutura:</p>
+
+        <div class="sql-block">
+<span class="fn">FUNCAO</span>() <span class="kw">OVER</span> (
+    <span class="kw">PARTITION BY</span> <span class="tbl">coluna_grupo</span>
+    <span class="kw">ORDER BY</span> <span class="tbl">coluna_ordem</span>
+)</div>
+
+        <p>Vamos entender cada parte:</p>
+
+        <p><strong><code>OVER()</code></strong> — E a palavra-chave que transforma uma funcao normal em Window Function.
+        Quando voce escreve <code>SUM(populacao) OVER (...)</code>, esta dizendo ao banco:
+        "Calcule essa soma, mas <em>sem colapsar</em> as linhas. Mantenha todas as linhas e coloque o resultado ao lado."
+        Pense no <code>OVER</code> como uma "janela" pela qual a funcao olha os dados.</p>
+
+        <p><strong><code>PARTITION BY coluna</code></strong> — E <strong>opcional</strong>. Divide os dados em grupos independentes,
+        como se criasse "janelas" separadas. Funciona parecido com o <code>GROUP BY</code>,
+        mas sem colapsar as linhas. Se voce omitir o <code>PARTITION BY</code>,
+        a funcao considera a tabela inteira como um unico grupo.</p>
+
+        <p><strong><code>ORDER BY coluna</code></strong> — Define a ordem em que as linhas sao processadas dentro de cada janela.
+        Isso e essencial para funcoes como <code>ROW_NUMBER()</code>, <code>RANK()</code> e <code>LAG()</code>,
+        porque a posicao de cada linha depende da ordenacao.</p>
+
+        <div class="concept-card warn">
+            <h4>Atencao</h4>
+            <p style="margin-bottom:0;">Nem toda Window Function precisa de <code>PARTITION BY</code> e <code>ORDER BY</code> ao mesmo tempo.
+            <code>SUM() OVER ()</code> sem nada dentro dos parenteses calcula a soma de toda a tabela.
+            Ja <code>ROW_NUMBER()</code> sempre precisa de <code>ORDER BY</code> para saber em que ordem numerar.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 3: ROW_NUMBER ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">3</span> ROW_NUMBER() — Numerando linhas</div>
+
+        <p><code>ROW_NUMBER()</code> e a Window Function mais simples: ela numera cada linha sequencialmente,
+        comecando em 1. A ordem da numeracao e definida pelo <code>ORDER BY</code> dentro do <code>OVER()</code>.</p>
+
+        <p>Exemplo: queremos criar um ranking dos paises ordenados pelo PIB (do maior para o menor).
+        O pais com maior PIB recebe o numero 1, o segundo maior recebe 2, e assim por diante:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd,
+       <span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> pib_bilhoes_usd <span class="kw">DESC</span>) <span class="kw">AS</span> <span class="alias">ranking</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>O que acontece aqui, linha por linha:</p>
+        <ul>
+            <li>O banco ordena os paises por <code>pib_bilhoes_usd</code> do maior para o menor (<code>DESC</code>).</li>
+            <li>O <code>ROW_NUMBER()</code> atribui o numero 1 ao primeiro da lista (maior PIB), 2 ao segundo, e assim por diante.</li>
+            <li>Cada linha mantem todos os seus dados originais (<code>nome</code>, <code>pib_bilhoes_usd</code>) e ganha a coluna extra <code>ranking</code>.</li>
+        </ul>
+
+        <p>Execute para ver o resultado:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">SELECT nome, pib_bilhoes_usd,
+       ROW_NUMBER() OVER (ORDER BY pib_bilhoes_usd DESC) AS ranking
+FROM paises</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== SECAO 4: RANK vs DENSE_RANK ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">4</span> RANK() vs DENSE_RANK()</div>
+
+        <p><code>ROW_NUMBER()</code> sempre da numeros diferentes, mesmo quando dois valores sao iguais.
+        Mas e quando dois paises tem o mesmo IDH? Sera que os dois deveriam ter a mesma posicao?
+        Para isso existem <code>RANK()</code> e <code>DENSE_RANK()</code>.</p>
+
+        <p><strong><code>RANK()</code></strong> — Quando dois valores sao iguais, ambos recebem a mesma posicao.
+        Porem, a posicao seguinte <strong>pula</strong>. Exemplo: se dois paises empatam em 1o lugar,
+        o proximo pais sera 3o (pulando o 2o).</p>
+
+        <p><strong><code>DENSE_RANK()</code></strong> — Tambem da a mesma posicao para empates,
+        mas <strong>nao pula</strong> posicoes. Se dois empatam em 1o, o proximo sera 2o.</p>
+
+        <p>Veja um exemplo concreto para entender a diferenca:</p>
+
+        <table class="visual-table" style="font-size:0.85rem;max-width:550px;margin:1rem auto;">
+            <thead>
+                <tr><th>pais</th><th>idh</th><th>RANK()</th><th>DENSE_RANK()</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Suica</td><td>0.962</td><td><strong>1</strong></td><td><strong>1</strong></td></tr>
+                <tr><td>Noruega</td><td>0.962</td><td><strong>1</strong></td><td><strong>1</strong></td></tr>
+                <tr><td>Islandia</td><td>0.959</td><td><strong>3</strong> (pulou o 2)</td><td><strong>2</strong> (sequencial)</td></tr>
+                <tr><td>Alemanha</td><td>0.950</td><td><strong>4</strong></td><td><strong>3</strong></td></tr>
+            </tbody>
+        </table>
+
+        <p>Perceba: com <code>RANK()</code>, depois do empate em 1o lugar, o proximo e 3o.
+        Com <code>DENSE_RANK()</code>, o proximo e 2o. Escolha <code>DENSE_RANK()</code> quando nao quiser lacunas na numeracao.</p>
+
+        <p>Execute a consulta abaixo para ver isso nos dados reais:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-3">SELECT nome, idh,
+       RANK() OVER (ORDER BY idh DESC) AS rank_normal,
+       DENSE_RANK() OVER (ORDER BY idh DESC) AS rank_denso
+FROM paises</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-3" onclick="executarSQL('editor-3','result-3','btn-3')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-3"></div>
+    </div>
+
+    <!-- ====== SECAO 5: PARTITION BY ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">5</span> PARTITION BY — Rankings dentro de grupos</div>
+
+        <p><code>PARTITION BY</code> divide os dados em grupos independentes. Cada grupo recebe sua propria numeracao,
+        como se fossem tabelas separadas.</p>
+
+        <p>Exemplo pratico: queremos saber o ranking de populacao dos paises, mas <strong>dentro de cada continente</strong>.
+        Ou seja, o pais mais populoso da América do Sul sera o 1o da América do Sul,
+        o mais populoso da Europa sera o 1o da Europa, e assim por diante.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> nome, continente, populacao_milhoes,
+       <span class="fn">RANK</span>() <span class="kw">OVER</span> (
+           <span class="kw">PARTITION BY</span> continente
+           <span class="kw">ORDER BY</span> populacao_milhoes <span class="kw">DESC</span>
+       ) <span class="kw">AS</span> <span class="alias">rank_no_continente</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>O que acontece passo a passo:</p>
+        <ol>
+            <li><code>PARTITION BY continente</code> separa os dados em grupos: América do Sul, Europa, Ásia, etc.</li>
+            <li>Dentro de cada grupo, <code>ORDER BY populacao_milhoes DESC</code> ordena do mais populoso para o menos.</li>
+            <li><code>RANK()</code> numera de 1 em diante dentro de cada grupo, independentemente.</li>
+        </ol>
+
+        <p>O resultado mostra todos os paises, cada um com o ranking no seu proprio continente. Execute:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-4">SELECT nome, continente, populacao_milhoes,
+       RANK() OVER (PARTITION BY continente ORDER BY populacao_milhoes DESC) AS rank_no_continente
+FROM paises</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-4" onclick="executarSQL('editor-4','result-4','btn-4')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-4"></div>
+
+        <div class="concept-card purple">
+            <h4>Quando usar PARTITION BY?</h4>
+            <p style="margin-bottom:0;">Sempre que voce quiser que o calculo "recomece" para cada grupo.
+            Ranking por continente, soma acumulada por ano, numeracao por categoria — tudo isso usa <code>PARTITION BY</code>.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 6: LAG e LEAD ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">6</span> LAG() e LEAD() — Acessando linhas vizinhas</div>
+
+        <p>As vezes voce precisa comparar o valor de uma linha com o valor da linha anterior ou da proxima.
+        Por exemplo: "Quanto o PIB cresceu de um ano para o outro?" Para isso, voce precisa acessar
+        o valor do ano anterior, que esta em outra linha.</p>
+
+        <p><strong><code>LAG(coluna, 1)</code></strong> — Olha para a linha <strong>anterior</strong> (a de cima) e pega o valor.
+        O numero 1 indica "uma linha atras". Voce pode usar 2 para duas linhas atras, etc.</p>
+
+        <p><strong><code>LEAD(coluna, 1)</code></strong> — Olha para a <strong>proxima</strong> linha (a de baixo) e pega o valor.</p>
+
+        <p>Para a primeira linha da tabela, <code>LAG()</code> retorna <code>NULL</code>,
+        porque nao existe linha anterior. Da mesma forma, <code>LEAD()</code> retorna <code>NULL</code> para a ultima linha.</p>
+
+        <p>Exemplo pratico: calcular o crescimento percentual do PIB do Brasil ano a ano.
+        Usamos <code>LAG(pib_bilhoes_usd, 1)</code> para pegar o PIB do ano anterior
+        e depois calculamos a diferenca:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> pais_id, ano, pib_bilhoes_usd,
+       <span class="fn">LAG</span>(pib_bilhoes_usd, <span class="num">1</span>) <span class="kw">OVER</span> (
+           <span class="kw">PARTITION BY</span> pais_id <span class="kw">ORDER BY</span> ano
+       ) <span class="kw">AS</span> <span class="alias">pib_ano_anterior</span>,
+       <span class="fn">ROUND</span>(
+           (pib_bilhoes_usd <span class="op">-</span> <span class="fn">LAG</span>(pib_bilhoes_usd, <span class="num">1</span>) <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> pais_id <span class="kw">ORDER BY</span> ano))
+           <span class="op">/</span> <span class="fn">LAG</span>(pib_bilhoes_usd, <span class="num">1</span>) <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> pais_id <span class="kw">ORDER BY</span> ano)
+           <span class="op">*</span> <span class="num">100</span>, <span class="num">2</span>
+       ) <span class="kw">AS</span> <span class="alias">crescimento_pct</span>
+<span class="kw">FROM</span> <span class="tbl">indicadores</span>
+<span class="kw">WHERE</span> pais_id <span class="op">=</span> <span class="num">1</span></div>
+
+        <p>Entendendo o calculo: <code>(valor_atual - valor_anterior) / valor_anterior * 100</code> nos da a variacao percentual.
+        O <code>PARTITION BY pais_id</code> garante que o LAG so olhe linhas do mesmo pais.
+        O <code>ORDER BY ano</code> garante que "anterior" signifique o ano anterior.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-5">SELECT pais_id, ano, pib_bilhoes_usd,
+       LAG(pib_bilhoes_usd, 1) OVER (PARTITION BY pais_id ORDER BY ano) AS pib_ano_anterior,
+       ROUND(((pib_bilhoes_usd - LAG(pib_bilhoes_usd, 1) OVER (PARTITION BY pais_id ORDER BY ano))
+              / LAG(pib_bilhoes_usd, 1) OVER (PARTITION BY pais_id ORDER BY ano)) * 100, 2) AS crescimento_pct
+FROM indicadores
+WHERE pais_id = 1</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-5" onclick="executarSQL('editor-5','result-5','btn-5')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-5"></div>
+
+        <div class="concept-card info">
+            <h4>LAG vs LEAD</h4>
+            <p style="margin-bottom:0;"><code>LAG()</code> e mais comum porque normalmente queremos comparar com o periodo anterior
+            (quanto cresceu em relacao ao ano passado). <code>LEAD()</code> e util quando voce quer
+            olhar para o futuro (ex: "qual sera o valor no proximo trimestre?").</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 7: SUM OVER ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">7</span> SUM() OVER — Soma acumulada</div>
+
+        <p>Voce pode usar funcoes de agregacao como <code>SUM()</code>, <code>AVG()</code> e <code>COUNT()</code>
+        com <code>OVER()</code> para criar calculos acumulados.</p>
+
+        <p>A <strong>soma acumulada</strong> (running total) e um dos usos mais comuns: a cada linha,
+        somamos o valor atual com todos os anteriores. Isso e util para ver como um total cresce ao longo do tempo.</p>
+
+        <p>Exemplo: soma acumulada das exportacoes do Brasil para a China em commodities agricolas:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> ano, trimestre, valor_milhoes_usd,
+       <span class="fn">SUM</span>(valor_milhoes_usd) <span class="kw">OVER</span> (
+           <span class="kw">ORDER BY</span> ano, trimestre
+       ) <span class="kw">AS</span> <span class="alias">acumulado</span>
+<span class="kw">FROM</span> <span class="tbl">exportacoes</span>
+<span class="kw">WHERE</span> pais_origem_id <span class="op">=</span> <span class="num">1</span> <span class="kw">AND</span> pais_destino_id <span class="op">=</span> <span class="num">14</span>
+  <span class="kw">AND</span> categoria <span class="op">=</span> <span class="str">'Commodities Agrícolas'</span></div>
+
+        <p>Como funciona: quando o <code>SUM() OVER</code> tem um <code>ORDER BY</code>,
+        o padrao e somar desde a primeira linha ate a linha atual.
+        Entao na linha 1 o acumulado e so o valor dela. Na linha 2, e a soma das linhas 1 e 2.
+        Na linha 3, a soma de 1, 2 e 3. E assim por diante.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-6">SELECT ano, trimestre, valor_milhoes_usd,
+       SUM(valor_milhoes_usd) OVER (ORDER BY ano, trimestre) AS acumulado
+FROM exportacoes
+WHERE pais_origem_id = 1 AND pais_destino_id = 14
+  AND categoria = 'Commodities Agrícolas'</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-6" onclick="executarSQL('editor-6','result-6','btn-6')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-6"></div>
+
+        <div class="concept-card purple">
+            <h4>ROWS BETWEEN — Controlando a janela</h4>
+            <p>Por padrao, <code>SUM() OVER (ORDER BY ...)</code> soma do inicio ate a linha atual.
+            Mas voce pode controlar isso com <code>ROWS BETWEEN</code>:</p>
+            <ul>
+                <li><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> — Soma acumulada desde o inicio (padrao).</li>
+                <li><code>ROWS BETWEEN 3 PRECEDING AND CURRENT ROW</code> — Janela de 4 linhas (a atual + 3 anteriores). Util para medias moveis.</li>
+                <li><code>ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING</code> — Janela de 3 linhas centralizada (anterior + atual + proxima).</li>
+            </ul>
+            <p style="margin-bottom:0;">Exemplo de media movel de 4 trimestres:
+            <code>AVG(valor) OVER (ORDER BY ano, trimestre ROWS BETWEEN 3 PRECEDING AND CURRENT ROW)</code></p>
+        </div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>Desafio Final</h4>
+        <p class="challenge-desc">Combine <code>RANK()</code> e <code>LAG()</code> para criar uma consulta que mostre:</p>
+        <ul>
+            <li>O nome e continente de cada pais</li>
+            <li>O IDH de cada pais</li>
+            <li>O ranking de IDH dentro do seu continente (usando <code>RANK()</code> com <code>PARTITION BY</code>)</li>
+            <li>A diferenca de IDH para o pais acima no ranking (usando <code>LAG()</code>)</li>
+        </ul>
+        <p>Dicas:</p>
+        <ul>
+            <li>Use <code>RANK() OVER (PARTITION BY continente ORDER BY idh DESC)</code> para o ranking.</li>
+            <li>Use <code>LAG(idh, 1) OVER (PARTITION BY continente ORDER BY idh DESC)</code> para pegar o IDH do pais anterior.</li>
+            <li>Subtraia o IDH atual do anterior para calcular a diferenca.</li>
+        </ul>
+
+        <div class="sql-editor" style="margin-top:1rem;">
+            <textarea id="editor-7">-- Seu desafio: ranking + diferenca de IDH por continente
+SELECT nome, continente, idh,
+       RANK() OVER (PARTITION BY continente ORDER BY idh DESC) AS rank_idh,
+       LAG(idh, 1) OVER (PARTITION BY continente ORDER BY idh DESC) AS idh_anterior,
+       ROUND(idh - LAG(idh, 1) OVER (PARTITION BY continente ORDER BY idh DESC), 3) AS diferenca
+FROM paises
+ORDER BY continente, rank_idh</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-7" onclick="executarSQL('editor-7','result-7','btn-7')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-7"></div>
+    </div>
+
+    <!-- ====== NAVEGACAO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">&larr; Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Proxima &rarr;</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-1b', 'result-1b', 'btn-1b');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+    setupEditor('editor-3', 'result-3', 'btn-3');
+    setupEditor('editor-4', 'result-4', 'btn-4');
+    setupEditor('editor-5', 'result-5', 'btn-5');
+    setupEditor('editor-6', 'result-6', 'btn-6');
+    setupEditor('editor-7', 'result-7', 'btn-7');
+</script>
+{% endblock %}

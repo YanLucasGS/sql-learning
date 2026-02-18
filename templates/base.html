@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SQL Learning{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <span class="brand-icon">🔍</span> SQL Learning
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="nav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/tabelas" style="color:#fbbf24 !important;font-weight:700">📋 Tabelas</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">🌱 Iniciante</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/licao/iniciante/1">1. O Banco de Dados</a></li>
+                            <li><a class="dropdown-item" href="/licao/iniciante/2">2. SELECT</a></li>
+                            <li><a class="dropdown-item" href="/licao/iniciante/3">3. WHERE</a></li>
+                            <li><a class="dropdown-item" href="/licao/iniciante/4">4. ORDER BY & LIMIT</a></li>
+                            <li><a class="dropdown-item" href="/licao/iniciante/5">5. Funções e Operadores</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/quiz/iniciante">📝 Quiz Iniciante</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">🚀 Intermediário</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/licao/intermediario/1">1. Agregação</a></li>
+                            <li><a class="dropdown-item" href="/licao/intermediario/2">2. GROUP BY</a></li>
+                            <li><a class="dropdown-item" href="/licao/intermediario/3">3. HAVING</a></li>
+                            <li><a class="dropdown-item" href="/licao/intermediario/4">4. JOINs</a></li>
+                            <li><a class="dropdown-item" href="/licao/intermediario/5">5. Subqueries & CASE</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/quiz/intermediario">📝 Quiz Intermediário</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">⚡ Avançado</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/licao/avancado/1">1. Window Functions</a></li>
+                            <li><a class="dropdown-item" href="/licao/avancado/2">2. CTEs</a></li>
+                            <li><a class="dropdown-item" href="/licao/avancado/3">3. Otimização</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/quiz/avancado">📝 Quiz Avançado</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="/ordem">📋 Ordem de Execução</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/sandbox">🧪 Sandbox</a></li>
+                </ul>
+                <span class="xp-badge" id="xp-display">0 XP</span>
+            </div>
+        </div>
+    </nav>
+    <div class="progress progress-global">
+        <div class="progress-bar" id="global-progress" style="width:0%"></div>
+    </div>
+
+    <main>{% block content %}{% endblock %}</main>
+
+    <footer>SQL Learning — Projeto educacional para aprendizado pessoal de SQL</footer>
+
+    <script src="{{ url_for('static', filename='bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Lição 2 — GROUP BY{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--int-bg);color:var(--int)">🚀 INTERMEDIÁRIO</span>
+        <h1>GROUP BY — Agrupando Dados</h1>
+        <p>Lição {{ licao }} · Aplicando agregações por grupo</p>
+    </div>
+
+    <!-- ====== 1. MOTIVAÇÃO ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">💡</span> Por que precisamos disso?</div>
+
+        <p>Na lição anterior, você aprendeu a calcular a média de IDH de <strong>todos</strong> os países com <code>AVG(idh)</code>. Resultado: um único número.</p>
+
+        <p>Mas e se você quiser saber:</p>
+
+        <ul>
+            <li>Qual a média de IDH <strong>por continente</strong>?</li>
+            <li>Quantos países existem <strong>em cada continente</strong>?</li>
+            <li>Qual o total de exportações <strong>por ano</strong>?</li>
+        </ul>
+
+        <p>Essas perguntas pedem um resumo <strong>para cada grupo separadamente</strong>. Para isso, existe o <code>GROUP BY</code>: ele divide os dados em grupos e aplica as funções de agregação em <strong>cada grupo</strong> de forma independente.</p>
+    </div>
+
+    <!-- ====== 2. PRIMEIRO GROUP BY ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📦</span> Seu primeiro GROUP BY</div>
+
+        <p>Vamos responder: <em>"Quantos países existem em cada continente?"</em></p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total_paises</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+        </div>
+
+        <p>Vamos ler palavra por palavra:</p>
+
+        <ul>
+            <li><code>SELECT continente</code> — mostra o nome do continente.</li>
+            <li><code>COUNT(*) AS total_paises</code> — conta quantos países existem naquele grupo.</li>
+            <li><code>FROM paises</code> — busca os dados da tabela paises.</li>
+            <li><code>GROUP BY continente</code> — agrupa os países pelo valor da coluna continente.</li>
+        </ul>
+
+        <p>O resultado tem <strong>uma linha por grupo</strong> — ou seja, uma linha por continente. Em vez de 30 linhas (uma por país), você recebe algo como 6 linhas (uma por continente), cada uma com a contagem de países daquele grupo.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT continente, COUNT(*) AS total_paises
+FROM paises
+GROUP BY continente</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+    </div>
+
+    <!-- ====== 3. MAIS EXEMPLOS ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">📊</span> Mais exemplos com GROUP BY</div>
+
+        <p>O GROUP BY funciona com qualquer função de agregação. Veja a média de IDH por continente, ordenada do maior para o menor:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+<span class="kw">ORDER BY</span> idh_medio <span class="kw">DESC</span>
+        </div>
+
+        <p>Note que o <code>ORDER BY</code> vem <strong>depois</strong> do GROUP BY. Primeiro agrupamos e calculamos a média, depois ordenamos o resultado.</p>
+
+        <p>Agora a população total por continente:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, <span class="fn">SUM</span>(populacao_milhoes) <span class="kw">AS</span> <span class="alias">populacao_total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+        </div>
+
+        <p>Cada linha do resultado mostra a soma das populações de todos os países daquele continente.</p>
+    </div>
+
+    <!-- ====== 4. GROUP BY com WHERE ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🔍</span> GROUP BY com WHERE — a ordem importa!</div>
+
+        <p>Você pode combinar WHERE e GROUP BY. A regra fundamental é: <strong>WHERE executa ANTES do GROUP BY</strong>.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> idh <span class="op">></span> <span class="num">0.7</span>
+<span class="kw">GROUP BY</span> continente
+        </div>
+
+        <p>O que acontece aqui, passo a passo:</p>
+
+        <ol>
+            <li><strong>FROM paises</strong> — pega a tabela completa (30 países).</li>
+            <li><strong>WHERE idh > 0.7</strong> — filtra: mantém apenas os países com IDH acima de 0.7. Alguns países são removidos.</li>
+            <li><strong>GROUP BY continente</strong> — agrupa os países restantes por continente.</li>
+            <li><strong>COUNT(*)</strong> — conta quantos países ficaram em cada grupo.</li>
+        </ol>
+
+        <p>Resultado: <em>"Em cada continente, quantos países têm IDH acima de 0.7?"</em></p>
+    </div>
+
+    <!-- ====== 5. GROUP BY MÚLTIPLAS COLUNAS ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🔗</span> GROUP BY com múltiplas colunas</div>
+
+        <p>Você pode agrupar por mais de uma coluna. Nesse caso, cada <strong>combinação única</strong> de valores forma um grupo:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> continente, sistema_governo, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente, sistema_governo
+        </div>
+
+        <p>Aqui, cada grupo é uma combinação de continente + sistema de governo. Por exemplo: "Europa + República" é um grupo, "Europa + Monarquia" é outro, "Ásia + República" é outro, e assim por diante.</p>
+
+        <p>Resultado: <em>"Quantos países de cada tipo de governo existem em cada continente?"</em></p>
+    </div>
+
+    <!-- ====== 6. EXEMPLO RI ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🌍</span> Exemplo de Relações Internacionais</div>
+
+        <p>Vamos analisar os projetos de cooperação internacional por área:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span>
+    area,
+    <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>,
+    <span class="fn">ROUND</span>(<span class="fn">AVG</span>(orcamento_milhoes_usd), <span class="num">1</span>) <span class="kw">AS</span> <span class="alias">orcamento_medio</span>
+<span class="kw">FROM</span> <span class="tbl">projetos_cooperacao</span>
+<span class="kw">GROUP BY</span> area
+<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>
+        </div>
+
+        <p><em>"Quantos projetos existem em cada área de cooperação? Qual o orçamento médio por área?"</em> — uma única query responde ambas as perguntas.</p>
+    </div>
+
+    <!-- ====== 7. REGRA DE OURO ====== -->
+    <div class="section fade-up">
+        <div class="concept-card warn">
+            <h4>Regra de Ouro do GROUP BY</h4>
+            <p><strong>Toda coluna no SELECT deve estar no GROUP BY ou dentro de uma função de agregação.</strong></p>
+
+            <p style="margin-top:0.75rem;">Por quê? Quando você agrupa por continente, cada grupo pode ter vários países. Se você escrever <code>SELECT continente, nome</code> com <code>GROUP BY continente</code>, o SQL não sabe qual "nome" mostrar — são vários países no mesmo grupo!</p>
+
+            <p style="margin-top:0.75rem;">Errado:</p>
+            <div class="sql-block" style="opacity:0.7;">
+<span class="cm">-- ERRO: 'nome' não está no GROUP BY nem em função agregada</span>
+<span class="kw">SELECT</span> continente, nome, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+            </div>
+
+            <p style="margin-top:0.75rem;">Correto:</p>
+            <div class="sql-block">
+<span class="cm">-- OK: 'continente' está no GROUP BY, COUNT é agregação</span>
+<span class="kw">SELECT</span> continente, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">GROUP BY</span> continente
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== EDITOR SQL ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">🧪</span> Experimente!</div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT continente, COUNT(*) AS total_paises\nFROM paises\nGROUP BY continente')">Exemplo: COUNT por continente</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT continente, ROUND(AVG(idh), 3) AS idh_medio\nFROM paises\nGROUP BY continente\nORDER BY idh_medio DESC')">Exemplo: AVG IDH por continente</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT continente, COUNT(*) AS total\nFROM paises\nWHERE idh > 0.7\nGROUP BY continente')">Exemplo: GROUP BY com WHERE</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-2', 'SELECT area, COUNT(*) AS total, ROUND(AVG(orcamento_milhoes_usd), 1) AS orcamento_medio\nFROM projetos_cooperacao\nGROUP BY area\nORDER BY total DESC')">Exemplo: Projetos por área</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">-- Escreva sua query aqui</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>🏆 Desafio</h4>
+        <p class="challenge-desc">Usando a tabela <code style="color:#fbbf24">exportacoes</code>, descubra o valor total exportado (SUM) por categoria de produto, para exportações do Brasil (<code style="color:#fbbf24">pais_origem_id = 1</code>) no ano de 2023. Ordene pelo total do maior para o menor.</p>
+        <p style="margin-top:0.5rem;font-size:0.85rem;opacity:0.8;">Dica: use WHERE para filtrar pais_origem_id e ano, GROUP BY categoria, SUM(valor_milhoes_usd), e ORDER BY ... DESC.</p>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">← Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Próxima →</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+</script>
+{% endblock %}

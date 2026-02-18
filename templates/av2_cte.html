@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Licao 2 — CTEs (WITH){% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--avs-bg);color:var(--avs)">AVANCADO</span>
+        <h1>CTEs — Common Table Expressions</h1>
+        <p>Licao {{ licao }} · Quebre queries complexas em blocos nomeados com WITH</p>
+    </div>
+
+    <!-- ====== SECAO 1: O PROBLEMA ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">1</span> O Problema — Queries longas e confusas</div>
+
+        <p>Conforme suas queries ficam mais complexas, elas ficam dificeis de ler. Imagine ter que explicar para um colega uma query com 3 subqueries aninhadas — uma dentro da outra. Voce precisaria desenredar cada nivel para entender o que esta acontecendo.</p>
+
+        <p>Veja um exemplo de como fica confuso. Queremos saber o total exportado por cada pais, mas precisamos de uma subquery para pegar o nome:</p>
+
+        <div class="sql-block" style="font-size:0.85rem;line-height:1.9;">
+<span class="kw">SELECT</span> p.nome, sub.total
+<span class="kw">FROM</span> (
+    <span class="kw">SELECT</span> pais_origem_id,
+           <span class="fn">SUM</span>(valor_milhoes_usd) <span class="kw">AS</span> <span class="alias">total</span>
+    <span class="kw">FROM</span> <span class="tbl">exportacoes</span>
+    <span class="kw">WHERE</span> ano <span class="op">=</span> <span class="num">2023</span>
+    <span class="kw">GROUP BY</span> pais_origem_id
+) <span class="alias">sub</span>
+<span class="kw">JOIN</span> <span class="tbl">paises</span> p <span class="kw">ON</span> sub.pais_origem_id <span class="op">=</span> p.id
+<span class="kw">ORDER BY</span> sub.total <span class="kw">DESC</span></div>
+
+        <p>Nao e impossivel de ler, mas repare: a logica principal (SUM + GROUP BY) esta escondida <strong>dentro</strong> do FROM. Se tivessemos mais subqueries, a leitura ficaria muito mais dificil.</p>
+
+        <div class="concept-card info">
+            <h4>O que sao CTEs?</h4>
+            <p><strong>CTEs (Common Table Expressions)</strong> resolvem exatamente esse problema. Com elas, voce da um <strong>nome</strong> para cada parte da query, como se estivesse criando variaveis. Cada parte fica separada, com um nome descritivo, e a query final fica limpa e facil de entender.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 2: SINTAXE WITH ... AS ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">2</span> A Sintaxe WITH ... AS</div>
+
+        <p>A sintaxe de um CTE tem 4 partes. Vamos entender cada uma:</p>
+
+        <ol style="line-height:2;margin-bottom:1.5rem;">
+            <li><strong><code>WITH</code></strong> — essa palavra-chave diz ao banco de dados: "vou definir uma tabela temporaria antes da query principal".</li>
+            <li><strong><code>nome_do_cte</code></strong> — o nome que <em>voce escolhe</em> para essa tabela temporaria. Pode ser qualquer nome descritivo (ex: <code>paises_grandes</code>, <code>totais_por_ano</code>).</li>
+            <li><strong><code>AS (...)</code></strong> — dentro dos parenteses vai o SELECT que define o conteudo dessa tabela temporaria.</li>
+            <li><strong>Query principal</strong> — depois do CTE, voce escreve a query final que usa o CTE como se fosse uma tabela normal do banco.</li>
+        </ol>
+
+        <p>A estrutura geral fica assim:</p>
+
+        <div class="sql-block" style="font-size:0.95rem;line-height:2;">
+<span class="kw">WITH</span> <span class="alias">nome_do_cte</span> <span class="kw">AS</span> (
+    <span class="cm">-- SELECT que define o conteudo do CTE</span>
+    <span class="kw">SELECT</span> ...
+    <span class="kw">FROM</span> ...
+    <span class="kw">WHERE</span> ...
+)
+<span class="cm">-- Query principal: usa o CTE como uma tabela</span>
+<span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span> <span class="alias">nome_do_cte</span></div>
+
+        <p>Vamos ver na pratica. Queremos calcular o PIB per capita, mas so dos paises que tem mais de 100 milhoes de habitantes. Em vez de colocar o filtro dentro de uma subquery, vamos usar um CTE:</p>
+
+        <p><strong>Passo 1:</strong> o CTE <code>paises_grandes</code> filtra apenas paises com populacao acima de 100 milhoes.<br>
+        <strong>Passo 2:</strong> a query principal pega esses paises e calcula o PIB per capita.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">WITH paises_grandes AS (
+    SELECT nome, populacao_milhoes, pib_bilhoes_usd
+    FROM paises
+    WHERE populacao_milhoes > 100
+)
+SELECT nome,
+       ROUND(pib_bilhoes_usd / populacao_milhoes * 1000, 0) AS pib_per_capita
+FROM paises_grandes
+ORDER BY pib_per_capita DESC</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+
+        <div class="concept-card tip">
+            <h4>Dica</h4>
+            <p>Repare como a query principal ficou simples: apenas um SELECT com calculo e ORDER BY. Toda a logica de filtragem esta isolada no CTE, com um nome que deixa claro o que ela faz.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 3: MULTIPLOS CTEs ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">3</span> Multiplos CTEs — Passo a passo</div>
+
+        <p>Voce pode criar <strong>varios CTEs em sequencia</strong>, separados por virgula. Cada CTE pode usar os anteriores, como blocos de construcao: voce define o passo 1, depois o passo 2 usa o passo 1, e a query final usa qualquer um deles.</p>
+
+        <p>A sintaxe para multiplos CTEs e:</p>
+
+        <div class="sql-block" style="font-size:0.85rem;line-height:1.9;">
+<span class="kw">WITH</span> <span class="alias">cte_1</span> <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> ...
+),
+<span class="alias">cte_2</span> <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> ... <span class="kw">FROM</span> <span class="alias">cte_1</span>  <span class="cm">-- pode usar o CTE anterior!</span>
+)
+<span class="kw">SELECT</span> ... <span class="kw">FROM</span> <span class="alias">cte_2</span></div>
+
+        <p><strong>Importante:</strong> a palavra <code>WITH</code> aparece <strong>apenas uma vez</strong>, no inicio. Os CTEs seguintes sao separados por virgula.</p>
+
+        <p>Exemplo pratico: queremos ver para quais paises o Brasil exportou em 2023, com os nomes dos paises de destino e ordenado pelo valor total.</p>
+
+        <p><strong>CTE 1 (<code>exportacoes_brasil</code>):</strong> soma o valor exportado pelo Brasil (id=1) para cada pais de destino em 2023.<br>
+        <strong>CTE 2 (<code>destinos</code>):</strong> faz JOIN com a tabela de paises para pegar o nome e continente.<br>
+        <strong>Query final:</strong> apenas seleciona e ordena os resultados.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">WITH exportacoes_brasil AS (
+    SELECT pais_destino_id, SUM(valor_milhoes_usd) AS total
+    FROM exportacoes
+    WHERE pais_origem_id = 1 AND ano = 2023
+    GROUP BY pais_destino_id
+),
+destinos AS (
+    SELECT e.total, p.nome, p.continente
+    FROM exportacoes_brasil e
+    JOIN paises p ON e.pais_destino_id = p.id
+)
+SELECT * FROM destinos ORDER BY total DESC</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+
+        <div class="concept-card info">
+            <h4>Por que dividir em 2 CTEs?</h4>
+            <p>Neste exemplo, poderiamos ter feito tudo em um CTE so (com JOIN la dentro). Mas ao separar, cada CTE tem uma responsabilidade unica e um nome que descreve exatamente o que faz. Quando a query tem 3, 4 ou 5 passos, essa separacao faz toda a diferenca na legibilidade.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 4: CTE + WINDOW FUNCTION ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">4</span> CTE + Window Function — Filtrando rankings</div>
+
+        <p>Lembra que <strong>nao da para usar Window Functions no WHERE</strong>? Se voce tentar escrever <code>WHERE RANK() OVER(...) <= 3</code>, o banco de dados vai dar erro. CTEs resolvem isso de forma elegante.</p>
+
+        <div class="concept-card warn">
+            <h4>Por que nao da para filtrar Window Functions no WHERE?</h4>
+            <p>Isso acontece por causa da <strong>ordem de execucao</strong> do SQL. O banco de dados processa o <code>WHERE</code> <strong>antes</strong> do <code>SELECT</code>. Como as Window Functions sao calculadas no <code>SELECT</code>, elas simplesmente ainda nao existem quando o <code>WHERE</code> roda. E como filtrar algo que ainda nao foi calculado?</p>
+            <p style="margin-bottom:0;">A solucao e usar dois passos: <strong>1)</strong> um CTE calcula o ranking, <strong>2)</strong> a query principal filtra pelo ranking que ja foi calculado.</p>
+        </div>
+
+        <p>O padrao e sempre o mesmo:</p>
+
+        <ol style="line-height:2;margin-bottom:1rem;">
+            <li>No CTE, use a Window Function para calcular o rank (ou qualquer outra funcao de janela).</li>
+            <li>Na query principal, filtre com <code>WHERE rank <= N</code> normalmente.</li>
+        </ol>
+
+        <p>Exemplo: queremos os <strong>top 3 paises com maior IDH em cada continente</strong>.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-3">WITH ranking AS (
+    SELECT p.nome, p.continente, p.idh,
+           RANK() OVER (PARTITION BY p.continente ORDER BY p.idh DESC) AS rank_idh
+    FROM paises p
+)
+SELECT * FROM ranking WHERE rank_idh <= 3
+ORDER BY continente, rank_idh</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-3" onclick="executarSQL('editor-3','result-3','btn-3')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-3"></div>
+
+        <div class="concept-card tip">
+            <h4>Esse padrao e muito comum</h4>
+            <p>Sempre que voce precisar filtrar por um resultado de Window Function (RANK, ROW_NUMBER, NTILE, etc.), use esse padrao: calcule no CTE, filtre na query principal. Voce vai usar isso com frequencia em consultas reais.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 5: SUBQUERY vs CTE ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">5</span> Subquery vs CTE — Comparacao</div>
+
+        <p>A mesma query pode ser escrita como subquery ou como CTE. O <strong>resultado e identico</strong> — o banco de dados retorna exatamente os mesmos dados. A diferenca e <strong>legibilidade</strong>: com o CTE, voce consegue ler de cima para baixo, entendendo cada passo pelo nome.</p>
+
+        <p>Compare as duas versoes abaixo. Ambas mostram o total exportado pelo Brasil para cada pais em 2023:</p>
+
+        <div class="comparison">
+            <div class="side slow">
+                <div class="side-label">Subquery aninhada</div>
+                <div class="sql-block" style="font-size:0.78rem;margin:0;">
+<span class="kw">SELECT</span> p.nome, sub.total
+<span class="kw">FROM</span> (
+  <span class="kw">SELECT</span> pais_destino_id,
+         <span class="fn">SUM</span>(valor_milhoes_usd) <span class="kw">AS</span> <span class="alias">total</span>
+  <span class="kw">FROM</span> <span class="tbl">exportacoes</span>
+  <span class="kw">WHERE</span> pais_origem_id <span class="op">=</span> <span class="num">1</span>
+    <span class="kw">AND</span> ano <span class="op">=</span> <span class="num">2023</span>
+  <span class="kw">GROUP BY</span> pais_destino_id
+) <span class="alias">sub</span>
+<span class="kw">JOIN</span> <span class="tbl">paises</span> p
+  <span class="kw">ON</span> sub.pais_destino_id <span class="op">=</span> p.id
+<span class="kw">ORDER BY</span> sub.total <span class="kw">DESC</span></div>
+                <p style="font-size:0.85rem;margin-top:0.75rem;color:var(--muted);">A logica de agregacao esta escondida dentro do FROM. Voce precisa ler de dentro para fora.</p>
+            </div>
+            <div class="side fast">
+                <div class="side-label">CTE nomeado</div>
+                <div class="sql-block" style="font-size:0.78rem;margin:0;">
+<span class="kw">WITH</span> <span class="alias">totais</span> <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> pais_destino_id,
+         <span class="fn">SUM</span>(valor_milhoes_usd) <span class="kw">AS</span> <span class="alias">total</span>
+  <span class="kw">FROM</span> <span class="tbl">exportacoes</span>
+  <span class="kw">WHERE</span> pais_origem_id <span class="op">=</span> <span class="num">1</span>
+    <span class="kw">AND</span> ano <span class="op">=</span> <span class="num">2023</span>
+  <span class="kw">GROUP BY</span> pais_destino_id
+)
+<span class="kw">SELECT</span> p.nome, t.total
+<span class="kw">FROM</span> <span class="alias">totais</span> t
+<span class="kw">JOIN</span> <span class="tbl">paises</span> p <span class="kw">ON</span> t.pais_destino_id <span class="op">=</span> p.id
+<span class="kw">ORDER BY</span> t.total <span class="kw">DESC</span></div>
+                <p style="font-size:0.85rem;margin-top:0.75rem;color:var(--muted);">A logica de agregacao tem um nome (<code>totais</code>) e fica separada. Leitura de cima para baixo.</p>
+            </div>
+        </div>
+
+        <div class="concept-card tip">
+            <h4>Quando usar CTE em vez de subquery?</h4>
+            <p>Use CTEs quando a query tem mais de ~10 linhas, quando voce precisa reusar um resultado em mais de um lugar, ou quando quer que um colega (ou voce mesmo no futuro) entenda a query rapidamente. Para queries curtas e simples, subqueries funcionam bem.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 6: QUANDO USAR CTEs ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">6</span> Quando usar CTEs</div>
+
+        <p>Resumindo, CTEs sao uteis nestas situacoes:</p>
+
+        <ol style="line-height:2.2;margin-bottom:1rem;">
+            <li><strong>Quando a query fica dificil de ler</strong> — se voce precisa parar e pensar para entender o que a query faz, e hora de quebrar em CTEs com nomes descritivos.</li>
+            <li><strong>Quando precisa filtrar Window Functions</strong> — como vimos, o WHERE roda antes do SELECT. Use um CTE para calcular a funcao de janela e depois filtre na query principal.</li>
+            <li><strong>Quando a mesma subquery aparece mais de uma vez</strong> — em vez de copiar e colar a mesma subquery em varios lugares, defina um CTE e use o nome dele quantas vezes precisar.</li>
+            <li><strong>Quando quer documentar cada passo</strong> — nomes como <code>exportacoes_brasil</code>, <code>ranking_idh</code> ou <code>membros_mercosul</code> funcionam como comentarios que nunca ficam desatualizados.</li>
+        </ol>
+
+        <div class="concept-card purple">
+            <h4>CTEs nao mudam a performance</h4>
+            <p>Na maioria dos bancos de dados, CTEs sao apenas uma forma diferente de escrever a mesma query. O banco de dados otimiza o CTE da mesma forma que otimizaria uma subquery equivalente. A vantagem e 100% sobre <strong>legibilidade e organizacao</strong>.</p>
+        </div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>Desafio</h4>
+        <p class="challenge-desc">Usando CTEs, encontre os <strong>3 maiores exportadores para a China</strong> em 2023, mostrando o nome do pais de origem e o valor total exportado.</p>
+
+        <p style="font-size:0.9rem;color:var(--muted);margin-top:0.75rem;"><strong>Dicas:</strong></p>
+        <ul style="font-size:0.9rem;color:var(--muted);line-height:2;">
+            <li>Primeiro, descubra o id da China na tabela <code>paises</code> (ou use uma subquery/CTE para isso).</li>
+            <li>No CTE principal, faca SUM(valor_milhoes_usd) agrupado por <code>pais_origem_id</code> onde <code>pais_destino_id</code> = id da China e <code>ano = 2023</code>.</li>
+            <li>Na query final, faca JOIN com <code>paises</code> para pegar o nome, ordene por total DESC e use LIMIT 3.</li>
+        </ul>
+
+        <div class="sql-editor" style="margin-top:1rem;">
+            <textarea id="editor-4">-- Desafio: Top 3 exportadores para a China em 2023
+WITH exportadores_china AS (
+    -- sua query aqui
+)
+SELECT ...
+FROM exportadores_china
+ORDER BY total DESC
+LIMIT 3</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-4" onclick="executarSQL('editor-4','result-4','btn-4')">&#9654; Executar</button>
+            </div>
+        </div>
+        <div id="result-4"></div>
+    </div>
+
+    <!-- ====== NAVEGACAO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">&larr; Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Proxima &rarr;</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+    setupEditor('editor-3', 'result-3', 'btn-3');
+    setupEditor('editor-4', 'result-4', 'btn-4');
+</script>
+{% endblock %}

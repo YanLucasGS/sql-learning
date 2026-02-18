@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Licao 3 — WHERE{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header">
+        <span class="level-badge" style="background:var(--ini-bg);color:var(--ini)">🌱 INICIANTE</span>
+        <h1>WHERE — Filtrando Resultados</h1>
+        <p>Licao {{ licao }} · Aprendendo a buscar exatamente o que voce precisa</p>
+    </div>
+
+    <!-- ====== O PROBLEMA ====== -->
+    <div class="section">
+        <h2>O problema</h2>
+
+        <p>Na licao anterior, voce aprendeu a usar o <code>SELECT</code> para escolher colunas. Mas toda vez que executamos uma consulta, o banco retornou <strong>todos os 30 paises</strong>.</p>
+
+        <p>E se voce quiser ver apenas os paises da América do Sul? Ou apenas os paises com IDH acima de 0.9? Voce nao quer rolar a tabela inteira procurando — quer que o banco faca isso por voce.</p>
+
+        <p>E como usar o <strong>filtro do Excel</strong>. No Excel, voce clica no filtro e seleciona quais valores quer ver. No SQL, voce usa o <strong>WHERE</strong>.</p>
+    </div>
+
+    <!-- ====== PRIMEIRO WHERE — EXPLICACAO COMPLETA ====== -->
+    <div class="section">
+        <h2>Seu primeiro filtro</h2>
+
+        <p>Vamos comecar com um exemplo simples: ver apenas os paises da América do Sul. Antes de executar, vamos entender cada parte:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">continente</span>, <span class="tbl">idh</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">continente</span> = <span class="str">'América do Sul'</span></div>
+
+        <p>Vamos ler linha por linha:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>Parte</th>
+                    <th>O que significa</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>SELECT nome, continente, idh</code></td>
+                    <td>Quero ver essas tres colunas (voce ja conhece isso da licao anterior)</td>
+                </tr>
+                <tr>
+                    <td><code>FROM paises</code></td>
+                    <td>Da tabela paises</td>
+                </tr>
+                <tr>
+                    <td><code>WHERE</code></td>
+                    <td><strong>"Onde..."</strong> — comeca a condicao de filtro</td>
+                </tr>
+                <tr>
+                    <td><code>continente = 'América do Sul'</code></td>
+                    <td>A coluna continente deve ser <strong>igual</strong> a "América do Sul"</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="concept-card info">
+            <h4>Leia assim em portugues</h4>
+            <p>"Selecione o nome, continente e IDH da tabela paises <strong>onde o continente seja América do Sul</strong>."</p>
+        </div>
+
+        <div class="concept-card warn">
+            <h4>Regra importante: aspas simples para textos</h4>
+            <p>Quando o valor e um <strong>texto</strong> (como "América do Sul"), ele deve estar entre <strong>aspas simples</strong> (<code>'...'</code>). Quando o valor e um <strong>numero</strong> (como 100 ou 0.9), <strong>nao</strong> use aspas.</p>
+        </div>
+
+        <p>Agora execute a consulta e veja o resultado:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT nome, continente, idh
+FROM paises
+WHERE continente = 'América do Sul'</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+
+        <p style="margin-top:1rem">Em vez de 30 paises, voce agora ve apenas os da América do Sul. O <code>WHERE</code> filtrou as linhas que nao atendiam a condicao.</p>
+    </div>
+
+    <!-- ====== OPERADORES DE COMPARACAO ====== -->
+    <div class="section">
+        <h2>Operadores de comparacao</h2>
+
+        <p>O sinal de <code>=</code> (igual) e apenas um dos operadores que voce pode usar no WHERE. Veja os outros:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>Operador</th>
+                    <th>Significado</th>
+                    <th>Exemplo</th>
+                    <th>Em portugues</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>=</code></td>
+                    <td>Igual</td>
+                    <td><code>continente = 'Europa'</code></td>
+                    <td>Paises que estao na Europa</td>
+                </tr>
+                <tr>
+                    <td><code>&gt;</code></td>
+                    <td>Maior que</td>
+                    <td><code>populacao_milhoes &gt; 100</code></td>
+                    <td>Paises com mais de 100 milhoes de habitantes</td>
+                </tr>
+                <tr>
+                    <td><code>&lt;</code></td>
+                    <td>Menor que</td>
+                    <td><code>idh &lt; 0.7</code></td>
+                    <td>Paises com IDH abaixo de 0.7</td>
+                </tr>
+                <tr>
+                    <td><code>&gt;=</code></td>
+                    <td>Maior ou igual</td>
+                    <td><code>pib_bilhoes_usd &gt;= 1000</code></td>
+                    <td>Paises com PIB de 1 trilhao ou mais</td>
+                </tr>
+                <tr>
+                    <td><code>&lt;=</code></td>
+                    <td>Menor ou igual</td>
+                    <td><code>populacao_milhoes &lt;= 50</code></td>
+                    <td>Paises com ate 50 milhoes de habitantes</td>
+                </tr>
+                <tr>
+                    <td><code>!=</code> ou <code>&lt;&gt;</code></td>
+                    <td>Diferente</td>
+                    <td><code>continente != 'Europa'</code></td>
+                    <td>Paises que NAO estao na Europa</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>Experimente algumas dessas consultas:</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, populacao_milhoes\nFROM paises\nWHERE populacao_milhoes > 100')">Populacao acima de 100M</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, idh\nFROM paises\nWHERE idh < 0.7')">IDH abaixo de 0.7</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, continente\nFROM paises\nWHERE continente != \'Europa\'')">Fora da Europa</button>
+        </div>
+    </div>
+
+    <!-- ====== AND e OR ====== -->
+    <div class="section">
+        <h2>Combinando condicoes com AND e OR</h2>
+
+        <p>Ate agora usamos apenas uma condicao por vez. Mas e se voce quiser filtrar por <strong>duas condicoes ao mesmo tempo</strong>?</p>
+
+        <h3>AND — ambas as condicoes devem ser verdadeiras</h3>
+
+        <p>Exemplo: paises da América do Sul que tem IDH acima de 0.8.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">continente</span>, <span class="tbl">idh</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">continente</span> = <span class="str">'América do Sul'</span>
+  <span class="kw">AND</span> <span class="tbl">idh</span> &gt; <span class="num">0.8</span></div>
+
+        <p>O <code>AND</code> exige que <strong>ambas</strong> as condicoes sejam verdadeiras. O pais precisa ser da América do Sul <strong>E</strong> ter IDH acima de 0.8. Se apenas uma das condicoes for verdadeira, o pais nao aparece no resultado.</p>
+
+        <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, continente, idh\nFROM paises\nWHERE continente = \'América do Sul\'\n  AND idh > 0.8')">Carregar exemplo</button>
+
+        <h3 style="margin-top:1.5rem">OR — pelo menos uma condicao deve ser verdadeira</h3>
+
+        <p>Exemplo: paises que estao na Europa <strong>ou</strong> na Ásia.</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">continente</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">continente</span> = <span class="str">'Europa'</span>
+   <span class="kw">OR</span> <span class="tbl">continente</span> = <span class="str">'Ásia'</span></div>
+
+        <p>O <code>OR</code> exige que <strong>pelo menos uma</strong> das condicoes seja verdadeira. Se o pais estiver na Europa, aparece. Se estiver na Ásia, tambem aparece. So nao aparece se nao estiver em nenhum dos dois.</p>
+
+        <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, continente\nFROM paises\nWHERE continente = \'Europa\'\n   OR continente = \'Asia\'')">Carregar exemplo</button>
+    </div>
+
+    <!-- ====== IN ====== -->
+    <div class="section">
+        <h2>IN — um atalho para varios OR</h2>
+
+        <p>No exemplo acima, usamos <code>OR</code> para buscar paises de dois continentes. Mas e se fossem tres? Ou cinco? A consulta ficaria longa e repetitiva:</p>
+
+        <div class="sql-block">
+<span class="cm">-- Isso funciona, mas e repetitivo:</span>
+<span class="kw">WHERE</span> <span class="tbl">continente</span> = <span class="str">'Europa'</span> <span class="kw">OR</span> <span class="tbl">continente</span> = <span class="str">'Ásia'</span> <span class="kw">OR</span> <span class="tbl">continente</span> = <span class="str">'África'</span></div>
+
+        <p>O <code>IN</code> resolve isso. Ele verifica se o valor esta dentro de uma <strong>lista</strong>:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">continente</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">continente</span> <span class="kw">IN</span> (<span class="str">'Europa'</span>, <span class="str">'Ásia'</span>, <span class="str">'África'</span>)</div>
+
+        <p>Leia assim: "Selecione nome e continente da tabela paises onde o continente <strong>esteja na lista</strong> Europa, Ásia ou África."</p>
+
+        <p>O resultado e o mesmo que usar tres <code>OR</code>, mas a consulta fica muito mais limpa.</p>
+
+        <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, continente\nFROM paises\nWHERE continente IN (\'Europa\', \'Asia\', \'Africa\')')">Carregar exemplo</button>
+    </div>
+
+    <!-- ====== BETWEEN ====== -->
+    <div class="section">
+        <h2>BETWEEN — intervalo de valores</h2>
+
+        <p>Quando voce quer filtrar por um <strong>intervalo numerico</strong>, pode usar <code>BETWEEN</code>:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">idh</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">idh</span> <span class="kw">BETWEEN</span> <span class="num">0.7</span> <span class="kw">AND</span> <span class="num">0.9</span></div>
+
+        <p>Isso e a mesma coisa que escrever <code>idh &gt;= 0.7 AND idh &lt;= 0.9</code>, mas mais facil de ler. O <code>BETWEEN</code> <strong>inclui</strong> os dois extremos (0.7 e 0.9 entram no resultado).</p>
+
+        <p>Leia assim: "Selecione nome e IDH da tabela paises onde o IDH esteja <strong>entre</strong> 0.7 e 0.9."</p>
+
+        <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, idh\nFROM paises\nWHERE idh BETWEEN 0.7 AND 0.9')">Carregar exemplo</button>
+    </div>
+
+    <!-- ====== LIKE ====== -->
+    <div class="section">
+        <h2>LIKE — busca parcial de texto</h2>
+
+        <p>E se voce nao sabe o valor exato? Por exemplo, voce quer todos os paises cujo nome comeca com a letra "B", mas nao sabe quais sao. O <code>LIKE</code> permite buscar <strong>padroes</strong> dentro de textos.</p>
+
+        <p>O segredo do LIKE e o simbolo <code>%</code>, que significa <strong>"qualquer coisa"</strong> (zero ou mais caracteres). Veja os padroes mais comuns:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>Padrao</th>
+                    <th>Significado</th>
+                    <th>Exemplo de resultado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>'B%'</code></td>
+                    <td>Comeca com B</td>
+                    <td>Brasil, Bolivia...</td>
+                </tr>
+                <tr>
+                    <td><code>'%ina'</code></td>
+                    <td>Termina com "ina"</td>
+                    <td>China, Argentina...</td>
+                </tr>
+                <tr>
+                    <td><code>'%nhol%'</code></td>
+                    <td>Contem "nhol" em qualquer posicao</td>
+                    <td>Espanhol (na coluna idioma_oficial)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>Veja um exemplo completo:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">idioma_oficial</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">nome</span> <span class="kw">LIKE</span> <span class="str">'B%'</span></div>
+
+        <p>Leia assim: "Selecione nome e idioma oficial da tabela paises onde o nome <strong>comece com B</strong>."</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, idioma_oficial\nFROM paises\nWHERE nome LIKE \'B%\'')">Nomes que comecam com B</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, idioma_oficial\nFROM paises\nWHERE idioma_oficial LIKE \'%nhol%\'')">Idioma contem "nhol"</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome\nFROM paises\nWHERE nome LIKE \'%ina\'')">Nomes que terminam com "ina"</button>
+        </div>
+    </div>
+
+    <!-- ====== IS NULL / IS NOT NULL ====== -->
+    <div class="section">
+        <h2>IS NULL e IS NOT NULL — campos vazios</h2>
+
+        <p>Em bancos de dados, nem sempre todas as informacoes estao preenchidas. Quando um campo esta vazio, ele contem o valor especial <strong>NULL</strong>, que significa "sem informacao" ou "desconhecido".</p>
+
+        <p>Para filtrar por campos vazios ou preenchidos, use <code>IS NULL</code> e <code>IS NOT NULL</code>:</p>
+
+        <div class="sql-block">
+<span class="cm">-- Paises SEM data de independencia registrada:</span>
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">ano_independencia</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">ano_independencia</span> <span class="kw">IS NULL</span></div>
+
+        <div class="sql-block">
+<span class="cm">-- Paises COM data de independencia registrada:</span>
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">ano_independencia</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="tbl">ano_independencia</span> <span class="kw">IS NOT NULL</span></div>
+
+        <div class="concept-card warn">
+            <h4>Cuidado: NULL nao funciona com =</h4>
+            <p>Voce pode pensar em escrever <code>WHERE ano_independencia = NULL</code>, mas isso <strong>nao funciona</strong>. NULL e um valor especial — ele nao e igual a nada, nem a ele mesmo. Sempre use <code>IS NULL</code> ou <code>IS NOT NULL</code>.</p>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, ano_independencia\nFROM paises\nWHERE ano_independencia IS NULL')">Paises sem independencia</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, ano_independencia\nFROM paises\nWHERE ano_independencia IS NOT NULL')">Paises com independencia</button>
+        </div>
+    </div>
+
+    <!-- ====== RESUMO ====== -->
+    <div class="section">
+        <h2>Resumo de tudo que voce aprendeu</h2>
+
+        <p>Nesta licao, voce aprendeu a filtrar resultados com o <code>WHERE</code>. Aqui esta um resumo rapido:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>Recurso</th>
+                    <th>Para que serve</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td>Comparar valores</td></tr>
+                <tr><td><code>AND</code></td><td>Exigir que TODAS as condicoes sejam verdadeiras</td></tr>
+                <tr><td><code>OR</code></td><td>Exigir que PELO MENOS UMA condicao seja verdadeira</td></tr>
+                <tr><td><code>IN (...)</code></td><td>Verificar se o valor esta numa lista</td></tr>
+                <tr><td><code>BETWEEN x AND y</code></td><td>Verificar se o valor esta num intervalo</td></tr>
+                <tr><td><code>LIKE 'padrao%'</code></td><td>Buscar padroes em textos</td></tr>
+                <tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>Verificar se o campo esta vazio ou preenchido</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box">
+        <h4>Desafio</h4>
+        <p>Encontre todos os paises da <strong>América Latina</strong> (a coluna <code>regiao</code> deve ser igual a <code>'América Latina'</code>) que tem <strong>populacao acima de 20 milhoes</strong> E <strong>IDH acima de 0.75</strong>.</p>
+        <p>Dica: voce vai precisar do <code>WHERE</code> com duas condicoes conectadas por <code>AND</code>. Selecione pelo menos as colunas <code>nome</code>, <code>populacao_milhoes</code> e <code>idh</code>.</p>
+    </div>
+
+    <!-- ====== NAVEGACAO ====== -->
+    <div class="lesson-nav">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">&larr; Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Proxima &rarr;</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    setupEditor('editor-1', 'result-1', 'btn-1');
+});
+</script>
+{% endblock %}

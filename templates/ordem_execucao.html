@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Ordem de Execução do SQL{% endblock %}
+{% block content %}
+<div class="content-wrap">
+    <div class="lesson-header">
+        <span class="level-badge" style="background:#fef3c7;color:#d97706">📋 REFERÊNCIA</span>
+        <h1>Ordem de Execução do SQL</h1>
+        <p>A ordem que você ESCREVE ≠ a ordem que o SQL EXECUTA</p>
+    </div>
+
+    <!-- Visual: Write order vs Execute order -->
+    <div class="section">
+        <div class="row g-4">
+            <!-- Como você ESCREVE -->
+            <div class="col-md-6">
+                <div class="card p-4">
+                    <h4 class="text-center mb-4">✍️ Como você <strong>escreve</strong></h4>
+                    <div class="exec-order">
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">1️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">SELECT</div>
+                                <div class="step-desc">Quais colunas mostrar</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">2️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">FROM / JOIN</div>
+                                <div class="step-desc">De qual tabela</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">3️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">WHERE</div>
+                                <div class="step-desc">Filtro de linhas</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">4️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">GROUP BY</div>
+                                <div class="step-desc">Agrupar</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">5️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">HAVING</div>
+                                <div class="step-desc">Filtro de grupos</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">6️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">ORDER BY</div>
+                                <div class="step-desc">Ordenar</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid #94a3b8">
+                            <span class="step-icon">7️⃣</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">LIMIT</div>
+                                <div class="step-desc">Limitar resultados</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Como o SQL EXECUTA -->
+            <div class="col-md-6">
+                <div class="card p-4" style="border:2px solid var(--success)">
+                    <h4 class="text-center mb-4">⚙️ Como o SQL <strong>executa</strong></h4>
+                    <div class="exec-order">
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">1</div>
+                            <span class="step-icon">📁</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">FROM / JOIN</div>
+                                <div class="step-desc">Identifica e junta as tabelas</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">2</div>
+                            <span class="step-icon">🔍</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">WHERE</div>
+                                <div class="step-desc">Filtra linhas individuais</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">3</div>
+                            <span class="step-icon">📦</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">GROUP BY</div>
+                                <div class="step-desc">Agrupa linhas iguais</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">4</div>
+                            <span class="step-icon">🎯</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">HAVING</div>
+                                <div class="step-desc">Filtra grupos formados</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">5</div>
+                            <span class="step-icon">📋</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">SELECT</div>
+                                <div class="step-desc">Escolhe colunas e calcula</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">6</div>
+                            <span class="step-icon">🔄</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">ORDER BY</div>
+                                <div class="step-desc">Ordena o resultado</div>
+                            </div>
+                        </div>
+                        <div class="exec-arrow">↓</div>
+                        <div class="exec-step" style="border-left:4px solid var(--success)">
+                            <div class="step-num" style="background:var(--success)">7</div>
+                            <span class="step-icon">✂️</span>
+                            <div class="step-info">
+                                <div class="step-keyword" style="color:var(--sql-keyword)">LIMIT</div>
+                                <div class="step-desc">Corta o resultado final</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Why it matters -->
+    <div class="section">
+        <h3 class="section-title"><span class="section-icon">💡</span> Por que isso importa?</h3>
+
+        <div class="concept-card warn">
+            <h4>⚠️ Erro comum: usar alias do SELECT no WHERE</h4>
+            <div class="sql-block">
+<span class="cm">-- ❌ ERRO: alias 'pib_pc' não existe no WHERE (SELECT vem DEPOIS)</span>
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd / populacao_milhoes <span class="kw">AS</span> <span class="alias">pib_pc</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> <span class="alias">pib_pc</span> <span class="op">></span> <span class="num">10</span>  <span class="cm">-- ❌ WHERE executa ANTES do SELECT!</span>
+            </div>
+            <div class="sql-block" style="border:2px solid var(--success)">
+<span class="cm">-- ✅ CORRETO: repetir a expressão no WHERE</span>
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd / populacao_milhoes <span class="kw">AS</span> <span class="alias">pib_pc</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> pib_bilhoes_usd / populacao_milhoes <span class="op">></span> <span class="num">10</span>  <span class="cm">-- ✅ Usa a expressão original</span>
+            </div>
+        </div>
+
+        <div class="concept-card tip">
+            <h4>✅ Mas alias DO funciona no ORDER BY</h4>
+            <div class="sql-block">
+<span class="cm">-- ✅ ORDER BY executa DEPOIS do SELECT, então o alias existe</span>
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd / populacao_milhoes <span class="kw">AS</span> <span class="alias">pib_pc</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> <span class="alias">pib_pc</span> <span class="kw">DESC</span>  <span class="cm">-- ✅ Funciona!</span>
+            </div>
+        </div>
+
+        <div class="concept-card info">
+            <h4>📌 WHERE vs HAVING — agora faz sentido!</h4>
+            <div class="row g-3">
+                <div class="col-6 text-center">
+                    <div class="p-3 rounded" style="background:#fef2f2">
+                        <div style="font-size:2rem">🔍</div>
+                        <strong>WHERE</strong><br>
+                        <small>Executa no passo <strong>2</strong><br>Filtra <strong>linhas</strong> individuais<br><em>Antes</em> do GROUP BY</small>
+                    </div>
+                </div>
+                <div class="col-6 text-center">
+                    <div class="p-3 rounded" style="background:#f0fdf4">
+                        <div style="font-size:2rem">🎯</div>
+                        <strong>HAVING</strong><br>
+                        <small>Executa no passo <strong>4</strong><br>Filtra <strong>grupos</strong> formados<br><em>Depois</em> do GROUP BY</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Example with full pipeline -->
+    <div class="section">
+        <h3 class="section-title"><span class="section-icon">🔬</span> Exemplo Completo</h3>
+        <div class="sql-block" style="font-size:0.88rem">
+<span class="kw">SELECT</span> continente, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> <span class="alias">total</span>, <span class="fn">ROUND</span>(<span class="fn">AVG</span>(idh), <span class="num">3</span>) <span class="kw">AS</span> <span class="alias">idh_medio</span>   <span class="cm">-- 5️⃣ Escolhe colunas</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span>                                                              <span class="cm">-- 1️⃣ Pega a tabela</span>
+<span class="kw">WHERE</span> ano_independencia <span class="op">IS NOT NULL</span>                                        <span class="cm">-- 2️⃣ Remove países sem data</span>
+<span class="kw">GROUP BY</span> continente                                                           <span class="cm">-- 3️⃣ Agrupa por continente</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(*) <span class="op">>=</span> <span class="num">3</span>                                                       <span class="cm">-- 4️⃣ Só continentes com 3+</span>
+<span class="kw">ORDER BY</span> <span class="alias">idh_medio</span> <span class="kw">DESC</span>                                                    <span class="cm">-- 6️⃣ Ordena por IDH</span>
+<span class="kw">LIMIT</span> <span class="num">5</span>                                                                      <span class="cm">-- 7️⃣ Top 5</span>
+        </div>
+
+        <div class="sql-editor mt-3">
+            <textarea id="editor-ord">SELECT continente, COUNT(*) AS total, ROUND(AVG(idh), 3) AS idh_medio
+FROM paises
+WHERE ano_independencia IS NOT NULL
+GROUP BY continente
+HAVING COUNT(*) >= 3
+ORDER BY idh_medio DESC
+LIMIT 5</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-ord" onclick="executarSQL('editor-ord','result-ord','btn-ord')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-ord" class="mt-2"></div>
+    </div>
+
+    <!-- Mnemonic -->
+    <div class="section">
+        <div class="card p-4 text-center" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:white;border-radius:16px">
+            <h4 style="color:#fbbf24" class="mb-3">🧠 Mnemônico para lembrar a ordem de execução</h4>
+            <div style="font-size:1.6rem;font-weight:800;letter-spacing:2px;line-height:2">
+                <span style="color:#f87171">F</span>rango
+                <span style="color:#fb923c">W</span>ellington
+                <span style="color:#fbbf24">G</span>relhado
+                <span style="color:#34d399">H</span>oje
+                <span style="color:#60a5fa">S</span>erá
+                <span style="color:#a78bfa">O</span>ferecia
+                <span style="color:#f472b6">L</span>imão
+            </div>
+            <div style="font-size:0.9rem;color:#94a3b8;margin-top:0.75rem">
+                <strong style="color:#f87171">F</strong>ROM →
+                <strong style="color:#fb923c">W</strong>HERE →
+                <strong style="color:#fbbf24">G</strong>ROUP BY →
+                <strong style="color:#34d399">H</strong>AVING →
+                <strong style="color:#60a5fa">S</strong>ELECT →
+                <strong style="color:#a78bfa">O</strong>RDER BY →
+                <strong style="color:#f472b6">L</strong>IMIT
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => setupEditor('editor-ord', 'result-ord', 'btn-ord'));
+</script>
+{% endblock %}

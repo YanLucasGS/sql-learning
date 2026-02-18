@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Sandbox SQL{% endblock %}
+{% block content %}
+<div class="content-wrap">
+    <div class="lesson-header">
+        <span class="level-badge" style="background:#fef3c7;color:#d97706">🧪 SANDBOX</span>
+        <h1>Playground SQL</h1>
+        <p>Execute qualquer query SELECT no banco de Relações Internacionais</p>
+    </div>
+
+    <!-- Schema Reference -->
+    <div class="section">
+        <h3 class="section-title"><span class="section-icon">📋</span> Tabelas Disponíveis</h3>
+        <div class="row g-3">
+            {% for table_name, cols in schemas.items() %}
+            <div class="col-md-4 col-lg-3 fade-up">
+                <div class="card p-3" style="cursor:pointer" onclick="this.querySelector('.schema-cols').classList.toggle('d-none')">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span style="font-size:1.3rem">
+                            {% if 'pais' in table_name %}🌍{% elif 'export' in table_name %}📦{% elif 'org' in table_name %}🏛️{% elif 'projeto' in table_name %}📋{% elif 'indic' in table_name %}📊{% elif 'missoe' in table_name or 'missao' in table_name %}🤝{% elif 'acordo' in table_name %}📝{% elif 'evento' in table_name %}🎤{% elif 'log' in table_name %}📜{% elif 'membr' in table_name %}👥{% elif 'particip' in table_name %}🙋{% else %}📁{% endif %}
+                        </span>
+                        <strong style="font-size:0.85rem">{{ table_name }}</strong>
+                    </div>
+                    <small class="text-muted">{{ cols|length }} colunas</small>
+                    <div class="schema-cols d-none mt-2" style="font-size:0.75rem;border-top:1px solid #f1f5f9;padding-top:8px">
+                        {% for col in cols %}
+                        <div class="d-flex justify-content-between">
+                            <span>{{ col.name }}</span>
+                            <span class="text-muted">{{ col.type or 'TEXT' }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <small class="text-muted d-block mt-2">Clique em uma tabela para ver suas colunas</small>
+    </div>
+
+    <!-- Quick Examples -->
+    <div class="section">
+        <h3 class="section-title"><span class="section-icon">⚡</span> Exemplos Rápidos</h3>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-outline-success" onclick="loadExample('sandbox-editor', 'SELECT * FROM paises LIMIT 10')">🌍 Ver países</button>
+            <button class="btn btn-sm btn-outline-success" onclick="loadExample('sandbox-editor', 'SELECT nome, continente, populacao_milhoes, idh\nFROM paises\nORDER BY idh DESC')">📊 Ranking IDH</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('sandbox-editor', 'SELECT p.nome, o.sigla, m.ano_adesao\nFROM membros_org m\nJOIN paises p ON m.pais_id = p.id\nJOIN organizacoes o ON m.org_id = o.id\nWHERE p.nome = \'Brasil\'\nORDER BY m.ano_adesao')">🇧🇷 Brasil em orgs</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('sandbox-editor', 'SELECT p.nome, SUM(e.valor_milhoes_usd) as total_export\nFROM exportacoes e\nJOIN paises p ON e.pais_origem_id = p.id\nWHERE e.ano = 2023\nGROUP BY p.nome\nORDER BY total_export DESC\nLIMIT 10')">📦 Top exportadores</button>
+            <button class="btn btn-sm btn-outline-purple" style="border-color:var(--avs);color:var(--avs)" onclick="loadExample('sandbox-editor', 'SELECT nome, continente, idh,\n  RANK() OVER (PARTITION BY continente ORDER BY idh DESC) as rank_continente\nFROM paises\nORDER BY continente, rank_continente')">🏅 Ranking por continente</button>
+            <button class="btn btn-sm btn-outline-purple" style="border-color:var(--avs);color:var(--avs)" onclick="loadExample('sandbox-editor', 'WITH exportBR AS (\n  SELECT pais_destino_id, SUM(valor_milhoes_usd) as total\n  FROM exportacoes\n  WHERE pais_origem_id = 1 AND ano = 2023\n  GROUP BY pais_destino_id\n)\nSELECT p.nome, eb.total\nFROM exportBR eb\nJOIN paises p ON eb.pais_destino_id = p.id\nORDER BY eb.total DESC')">🔗 CTE Exportações BR</button>
+            <button class="btn btn-sm btn-outline-warning" onclick="loadExample('sandbox-editor', 'SELECT area, COUNT(*) as projetos,\n  SUM(orcamento_milhoes_usd) as orcamento_total,\n  SUM(beneficiarios) as total_beneficiarios\nFROM projetos_cooperacao\nGROUP BY area\nORDER BY orcamento_total DESC')">📋 Projetos por área</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="loadExample('sandbox-editor', 'EXPLAIN QUERY PLAN\nSELECT * FROM log_acessos\nWHERE recurso = \'/api/paises\'\n  AND status_code = 200')">🔍 EXPLAIN</button>
+        </div>
+    </div>
+
+    <!-- Editor -->
+    <div class="section">
+        <div class="sql-editor" style="box-shadow:var(--shadow-lg)">
+            <textarea id="sandbox-editor" style="min-height:180px">SELECT nome, continente, populacao_milhoes, pib_bilhoes_usd, idh
+FROM paises
+ORDER BY pib_bilhoes_usd DESC
+LIMIT 10</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter ou Shift+Enter para executar</small>
+                <button class="btn-run" id="sandbox-btn" onclick="executarSQL('sandbox-editor','sandbox-result','sandbox-btn')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="sandbox-result" class="mt-2"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    setupEditor('sandbox-editor', 'sandbox-result', 'sandbox-btn');
+});
+</script>
+{% endblock %}

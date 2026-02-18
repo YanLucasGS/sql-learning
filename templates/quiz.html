@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Quiz — {{ nivel_info.titulo }}{% endblock %}
+{% block content %}
+<div class="content-wrap">
+    <div class="lesson-header">
+        <span class="level-badge" style="background:{% if nivel == 'iniciante' %}var(--ini-bg);color:var(--ini){% elif nivel == 'intermediario' %}var(--int-bg);color:var(--int){% else %}var(--avs-bg);color:var(--avs){% endif %}">
+            {{ nivel_info.icone }} {{ nivel_info.titulo|upper }}
+        </span>
+        <h1>Quiz — {{ nivel_info.titulo }}</h1>
+        <p>Teste seus conhecimentos! Acerte 70% para completar o nível.</p>
+    </div>
+
+    <div class="card p-4" style="max-width:700px;margin:0 auto">
+        <div id="quiz-container">
+            <div class="text-center py-5">
+                <div class="emoji-big mb-3">📝</div>
+                <h4 class="fw-bold">Pronto?</h4>
+                <p class="text-muted">
+                    {% if nivel == 'iniciante' %}7 perguntas sobre SELECT, WHERE, ORDER BY e funções básicas
+                    {% elif nivel == 'intermediario' %}7 perguntas sobre agregação, GROUP BY, HAVING, JOINs e subqueries
+                    {% else %}6 perguntas sobre Window Functions, CTEs e otimização{% endif %}
+                </p>
+                <button class="btn btn-lg btn-primary px-5 mt-2" onclick="startQuiz('{{ nivel }}')">
+                    Começar Quiz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="/licao/{{ nivel }}/1" class="btn btn-outline-secondary">← Voltar às lições</a>
+    </div>
+</div>
+{% endblock %}

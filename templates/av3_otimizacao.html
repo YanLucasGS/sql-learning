@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}Licao 3 — Otimizacao de Queries{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--avs-bg);color:var(--avs)">AVANCADO</span>
+        <h1>Otimizacao de Queries</h1>
+        <p>Licao {{ licao }} · Aprenda a fazer suas queries rodarem mais rapido</p>
+    </div>
+
+    <!-- ====== SECAO 1: POR QUE OTIMIZAR? ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">1</span> Por que otimizar?</div>
+
+        <p>Ate agora trabalhamos com tabelas pequenas: 30 paises, cerca de 700 exportacoes. Com tao poucos dados, qualquer query roda instantaneamente. Mas na vida real, tabelas tem <strong>milhoes de linhas</strong>.</p>
+
+        <p>Imagine a diferenca: uma query que roda em 1 milissegundo com 30 linhas pode levar <strong>10 segundos</strong> com 1 milhao de linhas. Se o seu sistema tem usuarios esperando, 10 segundos e uma eternidade.</p>
+
+        <p>Para sentir essa diferenca na pratica, vamos usar a tabela <strong>log_acessos</strong>, que tem <strong>100.000 registros</strong> de acessos a um sistema. Cada registro tem informacoes como o recurso acessado, o codigo de status HTTP, a duracao da requisicao, o pais de origem e a data/hora.</p>
+
+        <div class="concept-card info">
+            <h4>O que muda com mais dados?</h4>
+            <p>Com 30 linhas, nao importa se sua query e eficiente ou nao — o resultado vem rapido de qualquer jeito. Com 100.000 ou mais linhas, a diferenca entre uma query bem escrita e uma mal escrita pode ser de <strong>10x a 100x</strong> no tempo de execucao. Otimizar e essencial quando os dados crescem.</p>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 2: EXPLAIN QUERY PLAN ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">2</span> EXPLAIN QUERY PLAN — O raio-X da query</div>
+
+        <p>Antes de otimizar qualquer coisa, voce precisa <strong>entender como o SQLite executa sua query</strong>. E para isso existe o comando <code>EXPLAIN QUERY PLAN</code>.</p>
+
+        <p>Basta colocar <code>EXPLAIN QUERY PLAN</code> antes de qualquer SELECT. O SQLite nao vai executar a query de verdade — ele so vai te mostrar o <strong>plano de execucao</strong>, ou seja, o caminho que ele vai seguir para buscar os dados.</p>
+
+        <p>No resultado, preste atencao em duas coisas:</p>
+
+        <ul>
+            <li><strong>SCAN TABLE</strong> — significa que o SQLite vai ler <strong>TODAS</strong> as linhas da tabela, uma por uma, ate encontrar o que precisa. Isso e lento em tabelas grandes.</li>
+            <li><strong>SEARCH TABLE USING INDEX</strong> — significa que o SQLite vai usar um indice para ir <strong>direto nas linhas certas</strong>, sem precisar ler a tabela inteira. Isso e rapido.</li>
+        </ul>
+
+        <div class="concept-card tip">
+            <h4>Analogia simples</h4>
+            <p>Pense em procurar uma palavra num livro de 500 paginas. <strong>SCAN TABLE</strong> e ler o livro pagina por pagina ate achar a palavra. <strong>SEARCH USING INDEX</strong> e abrir o indice remissivo no final do livro, encontrar o numero da pagina e ir direto nela. A diferenca de tempo e enorme.</p>
+        </div>
+
+        <p>Experimente executar o EXPLAIN abaixo e veja o resultado:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">EXPLAIN QUERY PLAN
+SELECT * FROM log_acessos WHERE pais_id = 5</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+
+        <p style="margin-top:0.75rem;">Voce provavelmente vai ver <strong>SCAN TABLE log_acessos</strong> no resultado. Isso significa que o SQLite esta lendo todas as 100.000 linhas. Na proxima secao, vamos aprender a mudar isso.</p>
+    </div>
+
+    <!-- ====== SECAO 3: INDICES ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">3</span> Indices — A maior otimizacao que existe</div>
+
+        <p>Um <strong>indice</strong> e a ferramenta mais poderosa para acelerar queries. Mas o que e um indice, exatamente?</p>
+
+        <p>Pense novamente no livro de 500 paginas. Sem o indice remissivo, voce precisa folhear pagina por pagina para encontrar um assunto. Com o indice remissivo, voce consulta uma lista organizada em ordem alfabetica que te diz exatamente em que pagina cada assunto aparece.</p>
+
+        <p>Um indice no banco de dados funciona da mesma forma. Quando voce cria um indice em uma coluna, o banco constroi uma <strong>lista ordenada</strong> dos valores daquela coluna, junto com a localizacao de cada linha. Assim, quando voce faz uma busca com WHERE, o banco nao precisa ler a tabela inteira — ele consulta o indice e vai direto nas linhas certas.</p>
+
+        <p>A sintaxe para criar um indice e simples:</p>
+
+        <div class="sql-block">
+<span class="kw">CREATE INDEX</span> <span class="alias">nome_do_indice</span> <span class="kw">ON</span> <span class="tbl">tabela</span>(coluna)</div>
+
+        <p>Voce tambem pode criar um indice em mais de uma coluna, o que e util quando suas queries filtram por combinacoes de colunas:</p>
+
+        <div class="sql-block">
+<span class="kw">CREATE INDEX</span> <span class="alias">idx_recurso_status</span> <span class="kw">ON</span> <span class="tbl">log_acessos</span>(recurso, status_code)</div>
+
+        <div class="concept-card warn">
+            <h4>Indices nao sao gratuitos</h4>
+            <p>Criar indices acelera as buscas (SELECT), mas deixa operacoes de escrita (INSERT, UPDATE, DELETE) um pouco mais lentas, porque o banco precisa atualizar o indice tambem. Na pratica, para tabelas que sao mais lidas do que escritas (que e a maioria), indices sao uma excelente troca.</p>
+        </div>
+
+        <h5 style="margin-top:1.5rem;">Testando na pratica: benchmark com e sem indice</h5>
+
+        <p>Vamos fazer um teste real. O processo e o seguinte:</p>
+        <ol>
+            <li>Primeiro, clique em <strong>"Comparar Performance"</strong> para ver o tempo da query <em>sem</em> indice.</li>
+            <li>Depois, clique em <strong>"Criar Indice"</strong> para criar um indice nas colunas <code>recurso</code> e <code>status_code</code>.</li>
+            <li>Por fim, clique em <strong>"Comparar Performance"</strong> novamente e veja a diferenca no tempo.</li>
+        </ol>
+
+        <div style="background:var(--avs-bg);border:2px solid var(--avs-border);border-radius:14px;padding:1.25rem;margin-top:1rem;">
+            <div style="font-weight:800;color:var(--avs);margin-bottom:0.75rem;">Benchmark: Indice em recurso + status_code</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+                <button class="btn btn-primary" id="btn-idx1" onclick="criarIndice('CREATE INDEX IF NOT EXISTS idx_log_recurso_status ON log_acessos(recurso, status_code)', 'btn-idx1')">
+                    Criar Indice
+                </button>
+                <button class="btn btn-warning" onclick="benchmarkComparison(
+                    'SELECT COUNT(*) FROM log_acessos WHERE recurso = \'/api/paises\'',
+                    'SELECT COUNT(*) FROM log_acessos WHERE recurso = \'/api/paises\' AND status_code = 200',
+                    'bench-result-1'
+                )">Comparar Performance</button>
+            </div>
+            <div id="bench-result-1"></div>
+        </div>
+
+        <h5 style="margin-top:1.5rem;">Vendo a mudanca no EXPLAIN</h5>
+
+        <p>Agora que voce criou o indice, execute o EXPLAIN abaixo. Se o indice ja foi criado, voce vai ver <strong>SEARCH TABLE USING INDEX</strong> em vez de <strong>SCAN TABLE</strong>. Essa e a prova de que o indice esta sendo usado.</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-2">-- Execute antes e depois de criar o indice acima
+-- e compare os resultados!
+EXPLAIN QUERY PLAN
+SELECT * FROM log_acessos
+WHERE recurso = '/api/paises' AND status_code = 200</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-2" onclick="executarSQL('editor-2','result-2','btn-2')">Executar</button>
+            </div>
+        </div>
+        <div id="result-2"></div>
+    </div>
+
+    <!-- ====== SECAO 4: SELECT * VS COLUNAS ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">4</span> SELECT * vs Colunas especificas</div>
+
+        <p>Quando voce escreve <code>SELECT *</code>, esta pedindo para o banco trazer <strong>todas as colunas</strong> da tabela — mesmo aquelas que voce nao precisa. E como ir a um restaurante e pedir todos os pratos do cardapio quando voce so queria um cafe.</p>
+
+        <p>Na pratica, menos colunas significa <strong>menos dados transferidos</strong> e menos trabalho para o banco. Se a tabela tem 7 colunas e voce so precisa de 2, por que trazer as outras 5?</p>
+
+        <div class="comparison">
+            <div class="side slow">
+                <div class="side-label">Lento: tudo</div>
+                <div class="sql-block" style="font-size:0.85rem;margin:0;">
+<span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span> <span class="tbl">log_acessos</span>
+<span class="kw">LIMIT</span> <span class="num">10000</span></div>
+                <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">Traz 7 colunas x 10.000 linhas = 70.000 valores</p>
+            </div>
+            <div class="side fast">
+                <div class="side-label">Rapido: so o necessario</div>
+                <div class="sql-block" style="font-size:0.85rem;margin:0;">
+<span class="kw">SELECT</span> id, recurso
+<span class="kw">FROM</span> <span class="tbl">log_acessos</span>
+<span class="kw">LIMIT</span> <span class="num">10000</span></div>
+                <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">Traz 2 colunas x 10.000 linhas = 20.000 valores</p>
+            </div>
+        </div>
+
+        <p>A diferenca pode parecer pequena em tabelas com poucas colunas, mas em tabelas com 20, 30 colunas (comum em sistemas reais), o impacto e grande.</p>
+
+        <div style="background:var(--int-bg);border:2px solid var(--int-border);border-radius:14px;padding:1rem;margin-top:0.75rem;">
+            <div style="font-weight:800;color:var(--int);margin-bottom:0.5rem;">Benchmark: SELECT * vs colunas especificas</div>
+            <button class="btn btn-warning btn-sm" onclick="benchmarkComparison(
+                'SELECT * FROM log_acessos LIMIT 10000',
+                'SELECT id, recurso FROM log_acessos LIMIT 10000',
+                'bench-result-2'
+            )">Comparar Performance</button>
+            <div id="bench-result-2"></div>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 5: SUBQUERY VS JOIN ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">5</span> Subquery correlacionada vs JOIN</div>
+
+        <p>Uma <strong>subquery correlacionada</strong> e uma subquery que depende de valores da query externa. O problema e que o banco precisa executar essa subquery <strong>uma vez para cada linha</strong> da tabela externa.</p>
+
+        <p>Veja o que isso significa na pratica: se a tabela <code>paises</code> tem 30 linhas, a subquery executa 30 vezes. Parece pouco, certo? Mas se a tabela tivesse 1 milhao de linhas, seriam <strong>1 milhao de execucoes</strong> da subquery. Isso e extremamente lento.</p>
+
+        <p>Um <strong>JOIN</strong> faz a mesma coisa de forma muito mais eficiente, porque resolve tudo em uma <strong>unica passagem</strong> pelos dados.</p>
+
+        <div class="comparison">
+            <div class="side slow">
+                <div class="side-label">Lento: subquery correlacionada</div>
+                <div class="sql-block" style="font-size:0.85rem;margin:0;">
+<span class="kw">SELECT</span> p.nome,
+  (<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>)
+   <span class="kw">FROM</span> <span class="tbl">exportacoes</span> e
+   <span class="kw">WHERE</span> e.pais_origem_id <span class="op">=</span> p.id) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span> p</div>
+                <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">A subquery e executada uma vez para <strong>cada pais</strong>. Com 30 paises, sao 30 execucoes.</p>
+            </div>
+            <div class="side fast">
+                <div class="side-label">Rapido: JOIN com GROUP BY</div>
+                <div class="sql-block" style="font-size:0.85rem;margin:0;">
+<span class="kw">SELECT</span> p.nome,
+       <span class="fn">COUNT</span>(e.id) <span class="kw">AS</span> <span class="alias">total</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span> p
+<span class="kw">LEFT JOIN</span> <span class="tbl">exportacoes</span> e
+  <span class="kw">ON</span> e.pais_origem_id <span class="op">=</span> p.id
+<span class="kw">GROUP BY</span> p.id, p.nome</div>
+                <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">O JOIN percorre os dados uma <strong>unica vez</strong>, agrupando tudo de uma so passagem.</p>
+            </div>
+        </div>
+
+        <div class="concept-card info">
+            <h4>Quando a subquery e aceitavel?</h4>
+            <p>Subqueries nao-correlacionadas (que nao dependem da query externa) sao executadas apenas uma vez, entao nao tem o mesmo problema. O perigo e especificamente a <strong>subquery correlacionada</strong>, onde a subquery referencia colunas da query de fora.</p>
+        </div>
+
+        <div style="background:var(--ini-bg);border:2px solid var(--ini-border);border-radius:14px;padding:1rem;margin-top:0.75rem;">
+            <div style="font-weight:800;color:var(--ini);margin-bottom:0.5rem;">Benchmark: Subquery vs JOIN</div>
+            <button class="btn btn-warning btn-sm" onclick="benchmarkComparison(
+                'SELECT p.nome, (SELECT COUNT(*) FROM exportacoes e WHERE e.pais_origem_id = p.id) AS total FROM paises p',
+                'SELECT p.nome, COUNT(e.id) AS total FROM paises p LEFT JOIN exportacoes e ON e.pais_origem_id = p.id GROUP BY p.id, p.nome',
+                'bench-result-3'
+            )">Comparar Performance</button>
+            <div id="bench-result-3"></div>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 6: FUNCOES EM COLUNAS INDEXADAS ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">6</span> Funcoes em colunas indexadas</div>
+
+        <p>Essa e uma armadilha muito comum. Voce cria um indice em uma coluna, mas na hora de escrever o WHERE, aplica uma <strong>funcao</strong> nessa coluna. Resultado: <strong>o indice nao funciona</strong>.</p>
+
+        <p>Por que isso acontece? Porque o indice guarda os valores <strong>originais</strong> da coluna. Se voce transforma o valor com uma funcao (como extrair o ano de uma data), o banco nao consegue mais usar o indice, porque os valores transformados nao estao la. Ele volta a fazer SCAN TABLE.</p>
+
+        <div class="comparison">
+            <div class="side slow">
+                <div class="side-label">Lento: funcao na coluna</div>
+                <div class="sql-block" style="font-size:0.85rem;margin:0;">
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>)
+<span class="kw">FROM</span> <span class="tbl">log_acessos</span>
+<span class="kw">WHERE</span> <span class="fn">strftime</span>(<span class="str">'%Y'</span>, timestamp)
+      <span class="op">=</span> <span class="str">'2024'</span></div>
+                <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">O SQLite precisa aplicar strftime() em <strong>cada uma das 100.000 linhas</strong> antes de comparar. O indice e ignorado.</p>
+            </div>
+            <div class="side fast">
+                <div class="side-label">Rapido: comparacao direta</div>
+                <div class="sql-block" style="font-size:0.85rem;margin:0;">
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>)
+<span class="kw">FROM</span> <span class="tbl">log_acessos</span>
+<span class="kw">WHERE</span> timestamp <span class="op">>=</span> <span class="str">'2024-01-01'</span>
+  <span class="kw">AND</span> timestamp <span class="op">&lt;</span> <span class="str">'2025-01-01'</span></div>
+                <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">Compara diretamente com os valores originais. O indice funciona perfeitamente.</p>
+            </div>
+        </div>
+
+        <div class="concept-card tip">
+            <h4>Regra pratica</h4>
+            <p>Sempre que puder, mova a transformacao para o <strong>lado direito</strong> da comparacao (o lado do valor, nao da coluna). Em vez de transformar a coluna, transforme o valor que voce esta comparando. Assim o indice continua funcionando.</p>
+        </div>
+
+        <div style="background:var(--avs-bg);border:2px solid var(--avs-border);border-radius:14px;padding:1rem;margin-top:0.75rem;">
+            <div style="font-weight:800;color:var(--avs);margin-bottom:0.5rem;">Benchmark: funcao na coluna vs comparacao direta</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="btn-idx2" onclick="criarIndice('CREATE INDEX IF NOT EXISTS idx_log_timestamp ON log_acessos(timestamp)', 'btn-idx2')">
+                    Criar Indice em timestamp
+                </button>
+                <button class="btn btn-warning btn-sm" onclick="benchmarkComparison(
+                    'SELECT COUNT(*) FROM log_acessos WHERE strftime(\'%Y\', timestamp) = \'2024\'',
+                    'SELECT COUNT(*) FROM log_acessos WHERE timestamp >= \'2024-01-01\' AND timestamp < \'2025-01-01\'',
+                    'bench-result-4'
+                )">Comparar Performance</button>
+            </div>
+            <div id="bench-result-4"></div>
+        </div>
+    </div>
+
+    <!-- ====== SECAO 7: REGRAS DE OURO ====== -->
+    <div class="section fade-up">
+        <div class="section-title"><span class="section-icon">7</span> Regras de Ouro da Otimizacao</div>
+
+        <p>Aqui esta um resumo de tudo que voce aprendeu nesta licao. Guarde essas regras — elas valem para qualquer banco de dados, nao so SQLite.</p>
+
+        <div class="concept-card purple">
+            <h4>Resumo das boas praticas</h4>
+            <ol style="margin:0.5rem 0 0 0;padding-left:1.25rem;line-height:1.8;">
+                <li><strong>Use EXPLAIN QUERY PLAN</strong> para entender como o banco executa sua query antes de tentar otimizar.</li>
+                <li><strong>Crie indices nas colunas usadas em WHERE e JOIN</strong> — essa e a otimizacao com maior impacto.</li>
+                <li><strong>Selecione apenas as colunas necessarias</strong> em vez de usar SELECT *.</li>
+                <li><strong>Prefira JOIN a subqueries correlacionadas</strong> — um JOIN faz uma passagem; uma subquery correlacionada faz N.</li>
+                <li><strong>Nao aplique funcoes em colunas indexadas no WHERE</strong> — isso anula o indice.</li>
+                <li><strong>Use LIMIT ao explorar tabelas grandes</strong> — nao ha motivo para trazer 100.000 linhas quando voce so quer ver os dados.</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>Desafio Final</h4>
+        <p class="challenge-desc">Crie um indice na coluna <code>timestamp</code> da tabela <code>log_acessos</code> e compare o resultado do EXPLAIN QUERY PLAN antes e depois de criar o indice. Siga os passos:</p>
+        <ol style="font-size:0.9rem;line-height:1.7;margin-top:0.5rem;">
+            <li>Execute o EXPLAIN abaixo e veja que aparece <strong>SCAN TABLE</strong>.</li>
+            <li>Depois, execute o comando CREATE INDEX (descomente a linha).</li>
+            <li>Execute o EXPLAIN novamente e confirme que agora aparece <strong>SEARCH TABLE USING INDEX</strong>.</li>
+        </ol>
+
+        <div class="sql-editor" style="margin-top:1rem;">
+            <textarea id="editor-3">-- Passo 1: Veja o plano SEM indice
+EXPLAIN QUERY PLAN
+SELECT * FROM log_acessos
+WHERE timestamp >= '2024-06-01' AND timestamp < '2024-07-01'
+
+-- Passo 2: Crie o indice (descomente e execute separadamente)
+-- CREATE INDEX IF NOT EXISTS idx_log_ts ON log_acessos(timestamp)
+
+-- Passo 3: Execute o EXPLAIN de novo e veja a diferenca!</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-3" onclick="executarSQL('editor-3','result-3','btn-3')">Executar</button>
+            </div>
+        </div>
+        <div id="result-3"></div>
+    </div>
+
+    <!-- ====== NAVEGACAO ====== -->
+    <div class="lesson-nav fade-up">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Proxima</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+    setupEditor('editor-2', 'result-2', 'btn-2');
+    setupEditor('editor-3', 'result-3', 'btn-3');
+</script>
+{% endblock %}

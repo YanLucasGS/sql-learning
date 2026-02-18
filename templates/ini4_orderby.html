@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Lição 4 — ORDER BY e LIMIT{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--ini-bg);color:var(--ini)">INICIANTE</span>
+        <h1>ORDER BY e LIMIT — Organizando Resultados</h1>
+        <p>Lição {{ licao }}</p>
+    </div>
+
+    <!-- ====== 1. CONTEXTO: O PROBLEMA ====== -->
+    <div class="section fade-up">
+        <div class="section-title">O problema</div>
+
+        <p>Nas lições anteriores, você aprendeu a <strong>selecionar colunas</strong> com <code>SELECT</code> e a <strong>filtrar linhas</strong> com <code>WHERE</code>. Mas os resultados vinham em uma ordem qualquer — a ordem em que os dados foram inseridos no banco.</p>
+
+        <p>E se você quiser ver os países do maior PIB para o menor? Ou listar continentes em ordem alfabética? Para isso existe o <code>ORDER BY</code>.</p>
+    </div>
+
+    <!-- ====== 2. ORDER BY — PRIMEIRO EXEMPLO ====== -->
+    <div class="section fade-up">
+        <div class="section-title">ORDER BY — ordenando os resultados</div>
+
+        <p>Vamos começar com um exemplo simples. Queremos ver os nomes dos países e seus PIBs, ordenados pelo PIB:</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> pib_bilhoes_usd</div>
+
+        <p>Leia essa query assim, palavra por palavra:</p>
+        <ul>
+            <li><code>SELECT nome, pib_bilhoes_usd</code> — selecione as colunas nome e PIB</li>
+            <li><code>FROM paises</code> — da tabela paises</li>
+            <li><code>ORDER BY pib_bilhoes_usd</code> — e organize os resultados pela coluna pib_bilhoes_usd</li>
+        </ul>
+
+        <p><code>ORDER BY</code> organiza os resultados pela coluna que você escolher. Por padrão, ordena do <strong>menor para o maior</strong> (ordem crescente). Isso se chama <code>ASC</code> (de "ascendente"), mas você não precisa escrever — é o padrão.</p>
+    </div>
+
+    <!-- ====== 3. ASC vs DESC ====== -->
+    <div class="section fade-up">
+        <div class="section-title">ASC e DESC — escolhendo a direção</div>
+
+        <p>Existem duas direções de ordenação:</p>
+
+        <ul>
+            <li><strong>ASC</strong> (ascendente): do menor para o maior, A para Z. É o padrão — não precisa escrever.</li>
+            <li><strong>DESC</strong> (descendente): do maior para o menor, Z para A. Você precisa escrever <code>DESC</code> explicitamente.</li>
+        </ul>
+
+        <p>Na prática, rankings quase sempre usam <code>DESC</code>, porque queremos ver o maior primeiro. Veja:</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome, idh
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> idh <span class="kw">DESC</span></div>
+
+        <p>Leia: "Selecione nome e IDH dos países, ordenados pelo IDH do <strong>maior para o menor</strong>."</p>
+
+        <div class="concept-card tip">
+            <strong>Dica para lembrar:</strong> ASC = sobe (1, 2, 3...), DESC = desce (3, 2, 1...). Se você não escrever nada depois da coluna, o SQL assume ASC.
+        </div>
+    </div>
+
+    <!-- ====== 4. EDITOR COM EXEMPLO ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Experimente</div>
+
+        <p>Execute a query abaixo para ver os países ordenados pelo PIB (do maior para o menor). Depois, tente mudar <code>DESC</code> para <code>ASC</code> e veja a diferença.</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, pib_bilhoes_usd\nFROM paises\nORDER BY pib_bilhoes_usd DESC')">Top PIB (DESC)</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, idh\nFROM paises\nORDER BY idh ASC')">Menor IDH (ASC)</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, populacao_milhoes\nFROM paises\nORDER BY populacao_milhoes DESC')">Maior populacao</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT nome, pib_bilhoes_usd
+FROM paises
+ORDER BY pib_bilhoes_usd DESC</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+    </div>
+
+    <!-- ====== 5. MÚLTIPLAS COLUNAS ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Ordenando por mais de uma coluna</div>
+
+        <p>Às vezes, dois países têm o mesmo valor no primeiro critério de ordenação. Por exemplo, vários países estão no mesmo continente. Quando isso acontece, você pode adicionar um segundo critério para <strong>desempatar</strong>.</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome, continente, idh
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> continente <span class="kw">ASC</span>, idh <span class="kw">DESC</span></div>
+
+        <p>O que essa query faz, passo a passo:</p>
+        <ol>
+            <li><strong>Primeiro</strong>, agrupa os resultados por continente em ordem alfabética (A para Z), porque usamos <code>continente ASC</code>.</li>
+            <li><strong>Depois</strong>, dentro de cada continente, ordena os países pelo IDH do maior para o menor, porque usamos <code>idh DESC</code>.</li>
+        </ol>
+
+        <p>Ou seja: quando dois valores são iguais no primeiro critério, o segundo critério desempata.</p>
+    </div>
+
+    <!-- ====== 6. LIMIT ====== -->
+    <div class="section fade-up">
+        <div class="section-title">LIMIT — mostrando apenas N resultados</div>
+
+        <p>E se você não quiser ver todos os 30 países, mas apenas os 5 primeiros? Para isso existe o <code>LIMIT</code>.</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome, pib_bilhoes_usd
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> pib_bilhoes_usd <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">5</span></div>
+
+        <p>Leia: "Selecione nome e PIB dos países, ordenados do maior PIB para o menor, e mostre apenas as 5 primeiras linhas."</p>
+
+        <p><code>LIMIT 5</code> simplesmente corta o resultado depois da quinta linha. É muito útil para criar rankings:</p>
+        <ul>
+            <li>"Top 10 países por PIB" — <code>ORDER BY pib_bilhoes_usd DESC LIMIT 10</code></li>
+            <li>"Os 3 menores IDHs" — <code>ORDER BY idh ASC LIMIT 3</code></li>
+            <li>"Os 5 mais populosos" — <code>ORDER BY populacao_milhoes DESC LIMIT 5</code></li>
+        </ul>
+    </div>
+
+    <!-- ====== 7. OFFSET ====== -->
+    <div class="section fade-up">
+        <div class="section-title">OFFSET — pulando linhas</div>
+
+        <p><code>OFFSET</code> pula um número de linhas antes de começar a mostrar os resultados. É útil para "paginação" — quando você quer ver a segunda página de resultados, por exemplo.</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="cm">-- Países do 6o ao 10o em populacao</span>
+<span class="kw">SELECT</span> nome, populacao_milhoes
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> populacao_milhoes <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">5</span> <span class="kw">OFFSET</span> <span class="num">5</span></div>
+
+        <p><code>LIMIT 5 OFFSET 5</code> significa: pule os 5 primeiros resultados e mostre os próximos 5. Seria a "segunda página" se cada página tivesse 5 resultados.</p>
+    </div>
+
+    <!-- ====== 8. COMBINANDO COM WHERE ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Combinando ORDER BY com WHERE</div>
+
+        <p>Você pode (e vai) usar <code>WHERE</code>, <code>ORDER BY</code> e <code>LIMIT</code> juntos. Lembre-se: <code>WHERE</code> filtra as linhas, <code>ORDER BY</code> organiza o que sobrou, e <code>LIMIT</code> corta o resultado.</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome, populacao_milhoes
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> continente <span class="op">=</span> <span class="str">'América do Sul'</span>
+<span class="kw">ORDER BY</span> populacao_milhoes <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">3</span></div>
+
+        <p>Leia: "Dos países da América do Sul, mostre os 3 mais populosos." Passo a passo:</p>
+        <ol>
+            <li><code>FROM paises</code> — começa com todos os 30 países</li>
+            <li><code>WHERE continente = 'América do Sul'</code> — filtra, restando apenas os sul-americanos</li>
+            <li><code>ORDER BY populacao_milhoes DESC</code> — ordena do mais populoso para o menos</li>
+            <li><code>LIMIT 3</code> — mostra apenas os 3 primeiros</li>
+        </ol>
+    </div>
+
+    <!-- ====== 9. ORDEM DA QUERY ====== -->
+    <div class="section fade-up">
+        <div class="concept-card info">
+            <strong>Ordem de escrita da query:</strong> <code>SELECT</code> → <code>FROM</code> → <code>WHERE</code> → <code>ORDER BY</code> → <code>LIMIT</code>. Essa é a ordem em que você escreve as cláusulas, e também a ordem lógica em que o SQL processa: primeiro encontra os dados (FROM), depois filtra (WHERE), depois ordena (ORDER BY), depois corta (LIMIT). Escrever fora dessa ordem causa erro.
+        </div>
+    </div>
+
+    <!-- ====== 10. MAIS EXEMPLOS ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Mais exemplos para praticar</div>
+
+        <p>Clique nos botões abaixo para carregar exemplos diferentes no editor. Leia cada query antes de executar e tente prever o resultado.</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, pib_bilhoes_usd\nFROM paises\nORDER BY pib_bilhoes_usd DESC\nLIMIT 5')">Top 5 PIB</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, idh\nFROM paises\nORDER BY idh DESC\nLIMIT 10')">Top 10 IDH</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, populacao_milhoes\nFROM paises\nORDER BY populacao_milhoes ASC\nLIMIT 5')">5 menos populosos</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, continente, idh\nFROM paises\nWHERE continente = \'Europa\'\nORDER BY idh DESC')">Europa por IDH</button>
+            <button class="tag tag-int" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome, pib_bilhoes_usd\nFROM paises\nWHERE continente = \'Europa\'\nORDER BY pib_bilhoes_usd DESC\nLIMIT 5')">Top 5 PIB da Europa</button>
+        </div>
+    </div>
+
+    <!-- ====== 11. DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>Desafio</h4>
+        <p class="challenge-desc">Encontre os <strong>5 países com maior PIB per capita</strong> (<code>pib_per_capita_usd</code>) da <strong>América Latina</strong> (<code>regiao = 'América Latina'</code>), ordenados do maior para o menor.</p>
+
+        <p style="margin-top:0.75rem;font-size:0.9rem;color:#cbd5e1;">Dicas: use WHERE para filtrar a região, ORDER BY com DESC para ordenar do maior para o menor, e LIMIT para mostrar apenas 5.</p>
+
+        <div class="sql-block" style="margin-top:0.75rem;opacity:0.6;font-size:0.85rem">
+<span class="kw">SELECT</span> nome, pib_per_capita_usd
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">WHERE</span> regiao <span class="op">=</span> <span class="str">'???'</span>
+<span class="kw">ORDER BY</span> ??? <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">???</span></div>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        <div>
+            {% if prev_link %}
+            <a href="{{ prev_link }}" class="tag tag-ini" style="text-decoration:none;padding:8px 16px;font-size:0.9rem">Anterior</a>
+            {% endif %}
+        </div>
+        <div>
+            {% if next_link %}
+            <a href="{{ next_link }}" class="tag tag-ini" style="text-decoration:none;padding:8px 16px;font-size:0.9rem">Próxima</a>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+</script>
+{% endblock %}

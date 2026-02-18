@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Licao 2 — SELECT{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header">
+        <span class="level-badge" style="background:var(--ini-bg);color:var(--ini)">🌱 INICIANTE</span>
+        <h1>SELECT — Seu Primeiro Comando</h1>
+        <p>Licao {{ licao }} · Aprendendo a escolher quais dados voce quer ver</p>
+    </div>
+
+    <!-- ====== RECAPITULACAO ====== -->
+    <div class="section">
+        <h2>Recapitulando</h2>
+
+        <p>Na licao anterior, vimos que um banco de dados e um conjunto de tabelas — parecidas com planilhas do Excel. Cada tabela tem <strong>colunas</strong> (caracteristicas) e <strong>linhas</strong> (registros).</p>
+
+        <p>Agora vamos dar o proximo passo: aprender a <strong>ler</strong> essas tabelas usando SQL.</p>
+    </div>
+
+    <!-- ====== O PROBLEMA ====== -->
+    <div class="section">
+        <h2>O problema que o SELECT resolve</h2>
+
+        <p>Imagine que voce tem na sua frente a tabela <code>paises</code>. Ela tem <strong>13 colunas</strong>: nome, continente, regiao, populacao, PIB, IDH, idioma oficial, forma de governo, e varias outras.</p>
+
+        <p>Mas voce so precisa saber <strong>o nome e o continente</strong> de cada pais. Voce nao quer ver populacao, PIB, nem nada disso agora — so nome e continente.</p>
+
+        <p>O comando <strong>SELECT</strong> serve exatamente para isso: <strong>escolher quais colunas voce quer ver</strong>. E como dizer ao banco de dados: "dessa tabela enorme, me mostra so essas informacoes".</p>
+    </div>
+
+    <!-- ====== PRIMEIRA QUERY — EXPLICACAO PALAVRA POR PALAVRA ====== -->
+    <div class="section">
+        <h2>Sua primeira consulta SQL</h2>
+
+        <p>Vamos comecar com a consulta mais simples possivel. Antes de executa-la, vamos entender cada palavra:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span>, <span class="tbl">continente</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>Vamos ler palavra por palavra:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>Palavra</th>
+                    <th>O que significa</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>SELECT</code></td>
+                    <td><strong>"Eu quero ver..."</strong> — indica quais colunas voce quer no resultado</td>
+                </tr>
+                <tr>
+                    <td><code>nome, continente</code></td>
+                    <td>As colunas que queremos. Quando sao mais de uma, separamos por <strong>virgula</strong></td>
+                </tr>
+                <tr>
+                    <td><code>FROM</code></td>
+                    <td><strong>"...da tabela..."</strong> — indica de qual tabela os dados devem vir</td>
+                </tr>
+                <tr>
+                    <td><code>paises</code></td>
+                    <td>O nome da tabela que queremos consultar</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="concept-card info">
+            <h4>Leia assim em portugues</h4>
+            <p>"<strong>Selecione</strong> o nome e o continente <strong>da tabela</strong> paises."</p>
+            <p>Toda consulta SQL pode ser lida como uma frase. Isso facilita muito o entendimento.</p>
+        </div>
+
+        <p>Agora que voce entende o que cada palavra faz, experimente executar a consulta. Clique no botao <strong>Executar</strong> (ou pressione <strong>Ctrl+Enter</strong>) para ver o resultado:</p>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT nome, continente
+FROM paises</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">▶ Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+
+        <p style="margin-top:1rem">Voce deve ver uma tabela com duas colunas: <code>nome</code> e <code>continente</code>, listando todos os 30 paises do nosso banco.</p>
+    </div>
+
+    <!-- ====== SELECT * ====== -->
+    <div class="section">
+        <h2>E se eu quiser ver TODAS as colunas?</h2>
+
+        <p>As vezes voce quer ver tudo o que a tabela tem, sem escolher colunas especificas. Para isso, use o <strong>asterisco</strong> (<code>*</code>), que significa "todas as colunas":</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> *
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>Leia assim: "Selecione <strong>tudo</strong> da tabela paises."</p>
+
+        <p>Experimente no editor:</p>
+
+        <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT *\nFROM paises')">Carregar exemplo</button>
+
+        <div class="concept-card warn">
+            <h4>Cuidado com o SELECT *</h4>
+            <p>Em tabelas grandes, o <code>SELECT *</code> pode trazer dados demais, deixando o resultado dificil de ler. Na pratica, e melhor especificar as colunas que voce realmente precisa. Use o <code>*</code> apenas quando quiser explorar a tabela e ver o que ela contem.</p>
+        </div>
+    </div>
+
+    <!-- ====== ALIASES (AS) ====== -->
+    <div class="section">
+        <h2>Renomeando colunas com AS</h2>
+
+        <p>Voce deve ter notado que as colunas do banco tem nomes tecnicos, como <code>populacao_milhoes</code> ou <code>pib_bilhoes_usd</code>. Esses nomes fazem sentido para o banco de dados, mas podem ser confusos no resultado.</p>
+
+        <p>O <strong>AS</strong> permite criar um <strong>"apelido"</strong> (alias) para a coluna no resultado. Veja:</p>
+
+        <div class="sql-block">
+<span class="kw">SELECT</span> <span class="tbl">nome</span> <span class="kw">AS</span> <span class="str">pais</span>,
+       <span class="tbl">populacao_milhoes</span> <span class="kw">AS</span> <span class="str">populacao</span>
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>Vamos entender o que mudou:</p>
+
+        <ul>
+            <li><code>nome AS pais</code> — a coluna <code>nome</code> vai aparecer no resultado com o titulo <strong>pais</strong></li>
+            <li><code>populacao_milhoes AS populacao</code> — a coluna <code>populacao_milhoes</code> vai aparecer como <strong>populacao</strong></li>
+        </ul>
+
+        <div class="concept-card info">
+            <h4>O AS so muda o resultado</h4>
+            <p>O apelido criado pelo AS aparece apenas na consulta atual. Ele <strong>nao altera a tabela real</strong> — a coluna continua se chamando <code>populacao_milhoes</code> no banco de dados.</p>
+        </div>
+
+        <p>Experimente no editor:</p>
+
+        <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome AS pais,\n       populacao_milhoes AS populacao\nFROM paises')">Carregar exemplo</button>
+    </div>
+
+    <!-- ====== MAIS EXEMPLOS PARA PRATICAR ====== -->
+    <div class="section">
+        <h2>Pratique com outros exemplos</h2>
+
+        <p>O melhor jeito de aprender SQL e praticando. Use os botoes abaixo para carregar diferentes consultas no editor e execute cada uma para ver o resultado:</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;">
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, pib_bilhoes_usd\nFROM paises')">Nome e PIB dos paises</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, sigla, sede_cidade\nFROM organizacoes')">Organizacoes internacionais</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadExample('editor-1', 'SELECT nome, area, status\nFROM projetos_cooperacao')">Projetos de cooperacao</button>
+        </div>
+
+        <p>Observe o padrao: toda consulta segue a mesma estrutura — <code>SELECT</code> (colunas) <code>FROM</code> (tabela). Mude os nomes das colunas e da tabela e voce consegue consultar qualquer informacao do banco.</p>
+    </div>
+
+    <!-- ====== ERROS COMUNS ====== -->
+    <div class="section">
+        <div class="concept-card warn">
+            <h4>Erros comuns de iniciante</h4>
+            <ul style="margin:0.5rem 0 0 0;padding-left:1.2rem">
+                <li><strong>Esquecer o FROM</strong> — o banco nao sabe de qual tabela buscar os dados. Voce vai receber um erro.</li>
+                <li><strong>Errar o nome da coluna</strong> — se escrever <code>populacao</code> em vez de <code>populacao_milhoes</code>, o banco nao vai encontrar a coluna.</li>
+                <li><strong>Esquecer a virgula entre colunas</strong> — <code>SELECT nome continente</code> da erro. O correto e <code>SELECT nome, continente</code>.</li>
+            </ul>
+            <p style="margin-top:0.75rem">Nao tenha medo de errar! Erros no SQL nao quebram nada. O banco simplesmente avisa o que esta errado e voce corrige.</p>
+        </div>
+    </div>
+
+    <!-- ====== DESAFIO ====== -->
+    <div class="challenge-box">
+        <h4>Desafio</h4>
+        <p>Selecione o <strong>nome</strong>, o <strong>IDH</strong> (<code>idh</code>) e o <strong>idioma oficial</strong> (<code>idioma_oficial</code>) de todos os paises. Use a tabela <code>paises</code>.</p>
+        <p>Dica: voce precisa de um <code>SELECT</code> com tres colunas separadas por virgula e um <code>FROM</code> indicando a tabela.</p>
+    </div>
+
+    <!-- ====== NAVEGACAO ====== -->
+    <div class="lesson-nav">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">&larr; Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Proxima &rarr;</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    setupEditor('editor-1', 'result-1', 'btn-1');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Explorar Tabelas{% endblock %}
+{% block content %}
+<div class="content-wrap">
+    <div class="lesson-header">
+        <span class="level-badge" style="background:#fef3c7;color:#d97706">📋 REFERÊNCIA</span>
+        <h1>Conheça os Dados</h1>
+        <p>Antes de aprender SQL, veja com o que vamos trabalhar</p>
+    </div>
+
+    <div class="concept-card info">
+        <h4>🎯 Por que começar aqui?</h4>
+        <p>Imagine que SQL é uma linguagem para fazer perguntas a uma planilha gigante. Antes de aprender a fazer perguntas, você precisa saber <strong>o que tem dentro dessa planilha</strong>.</p>
+        <p class="mb-0">Nosso banco de dados simula o dia a dia de uma profissional de <strong>Planejamento e Relações Internacionais</strong>. Explore cada tabela abaixo — clique para ver os dados reais.</p>
+    </div>
+
+    <div class="section">
+        <h3 class="section-title"><span class="section-icon">🌍</span> Nossas Tabelas</h3>
+        <p class="text-muted mb-4">Cada tabela é como uma planilha do Excel sobre um assunto específico. Clique em qualquer uma para ver seus dados.</p>
+
+        {% for tname, tinfo in tabelas.items() %}
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center" style="cursor:pointer"
+                 onclick="toggleTabela('tbl-{{ tname }}', '{{ tname }}')">
+                <div>
+                    <span style="font-size:1.3rem">
+                        {% if tname == 'paises' %}🌍{% elif tname == 'organizacoes' %}🏛️{% elif tname == 'membros_org' %}👥{% elif tname == 'acordos_comerciais' %}📝{% elif tname == 'paises_acordos' %}🤝{% elif tname == 'exportacoes' %}📦{% elif tname == 'projetos_cooperacao' %}📋{% elif tname == 'indicadores' %}📊{% elif tname == 'missoes_diplomaticas' %}🏢{% elif tname == 'eventos_diplomaticos' %}🎤{% elif tname == 'participantes_eventos' %}🙋{% elif tname == 'log_acessos' %}📜{% endif %}
+                    </span>
+                    <strong>{{ tname }}</strong>
+                    <span class="text-muted ms-2">({{ tinfo.count }} registros)</span>
+                </div>
+                <div>
+                    <span class="text-muted" style="font-size:0.8rem">
+                        Colunas:
+                        {% for col in tinfo.colunas %}
+                            <code class="me-1">{{ col.name }}</code>
+                        {% endfor %}
+                    </span>
+                    <span class="ms-2">▼</span>
+                </div>
+            </div>
+            <div class="collapse" id="tbl-{{ tname }}">
+                <div class="card-body p-0">
+                    <div class="p-3 bg-light" style="font-size:0.85rem">
+                        <strong>O que é esta tabela:</strong>
+                        {% if tname == 'paises' %}
+                            Cada linha é um país. Contém nome, continente, população, PIB, IDH e outras informações básicas.
+                        {% elif tname == 'organizacoes' %}
+                            Cada linha é uma organização internacional (ONU, MERCOSUL, etc). Mostra nome, sigla, sede e tipo.
+                        {% elif tname == 'membros_org' %}
+                            Conecta países a organizações. Cada linha diz "o país X é membro da organização Y desde o ano Z".
+                        {% elif tname == 'acordos_comerciais' %}
+                            Cada linha é um acordo comercial entre países (MERCOSUL, USMCA, etc).
+                        {% elif tname == 'paises_acordos' %}
+                            Conecta países a acordos. Cada linha diz "o país X participa do acordo Y com o papel Z".
+                        {% elif tname == 'exportacoes' %}
+                            Dados de comércio exterior. Cada linha é uma exportação: país origem, destino, produto, valor e período.
+                        {% elif tname == 'projetos_cooperacao' %}
+                            Projetos internacionais de cooperação. Cada linha é um projeto com país, orçamento, área e status.
+                        {% elif tname == 'indicadores' %}
+                            Indicadores econômicos e sociais de países ao longo dos anos (PIB, IDH, desemprego, etc).
+                        {% elif tname == 'missoes_diplomaticas' %}
+                            Embaixadas e consulados. Cada linha é uma missão diplomática de um país em outro.
+                        {% elif tname == 'eventos_diplomaticos' %}
+                            Eventos como cúpulas, conferências e assembleias internacionais.
+                        {% elif tname == 'participantes_eventos' %}
+                            Quais países participaram de quais eventos e como votaram.
+                        {% elif tname == 'log_acessos' %}
+                            Tabela técnica com 100 mil registros de acessos a um sistema — usada na lição de otimização.
+                        {% endif %}
+                    </div>
+                    <div id="data-{{ tname }}" class="result-container" style="max-height:350px">
+                        <p class="text-muted p-3">Carregando...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="concept-card tip mt-4">
+        <h4>✅ Pronto para começar?</h4>
+        <p class="mb-0">Agora que você conhece os dados, vá para a <a href="/licao/iniciante/1"><strong>Lição 1: O que é um Banco de Dados</strong></a> para entender como o SQL funciona.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleTabela(collapseId, tableName) {
+    const el = document.getElementById(collapseId);
+    const dataDiv = document.getElementById('data-' + tableName);
+
+    if (el.classList.contains('show')) {
+        el.classList.remove('show');
+        return;
+    }
+
+    el.classList.add('show');
+
+    // Load data if not loaded
+    if (dataDiv.querySelector('.text-muted')) {
+        const limit = tableName === 'log_acessos' ? 50 : 200;
+        try {
+            const res = await fetch('/api/executar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: `SELECT * FROM ${tableName} LIMIT ${limit}` }),
+            });
+            const data = await res.json();
+
+            if (data.erro) {
+                dataDiv.innerHTML = `<p class="text-danger p-3">${data.erro}</p>`;
+                return;
+            }
+
+            let html = '<table class="result-table"><thead><tr>';
+            data.colunas.forEach(c => html += `<th>${c}</th>`);
+            html += '</tr></thead><tbody>';
+            data.dados.forEach(row => {
+                html += '<tr>';
+                data.colunas.forEach(c => {
+                    let v = row[c];
+                    if (v === null) v = '<span class="text-muted" style="font-style:italic">vazio</span>';
+                    html += `<td>${v}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            if (data.total > limit) {
+                html += `<p class="text-muted p-2 text-center" style="font-size:0.8rem">Mostrando ${limit} de ${data.total} registros</p>`;
+            }
+            dataDiv.innerHTML = html;
+        } catch (e) {
+            dataDiv.innerHTML = `<p class="text-danger p-3">Erro ao carregar dados</p>`;
+        }
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}Lição 5 — Funções e Operadores{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header fade-up">
+        <span class="level-badge" style="background:var(--ini-bg);color:var(--ini)">INICIANTE</span>
+        <h1>Funções e Operadores — Transformando Dados</h1>
+        <p>Lição {{ licao }}</p>
+    </div>
+
+    <!-- ====== 1. INTRODUÇÃO ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Por que precisamos de funções?</div>
+
+        <p>Até agora você aprendeu a <strong>selecionar</strong> colunas (SELECT), <strong>filtrar</strong> linhas (WHERE) e <strong>ordenar</strong> resultados (ORDER BY). Mas e se você quiser <strong>calcular</strong> algo?</p>
+
+        <p>Por exemplo, o PIB per capita não está na tabela como uma coluna pronta — mas podemos calculá-lo dividindo o PIB pela população. O SQL permite fazer cálculos e transformações diretamente na query, sem precisar exportar os dados para uma planilha.</p>
+    </div>
+
+    <!-- ====== 2. OPERAÇÕES MATEMÁTICAS ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Operações matemáticas</div>
+
+        <p>O SQL aceita as quatro operações básicas, exatamente como em uma calculadora:</p>
+        <ul>
+            <li><code>+</code> soma</li>
+            <li><code>-</code> subtração</li>
+            <li><code>*</code> multiplicação</li>
+            <li><code>/</code> divisão</li>
+        </ul>
+
+        <p>Você pode usar essas operações diretamente no <code>SELECT</code> para criar colunas calculadas. Veja:</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome,
+       pib_bilhoes_usd <span class="op">/</span> populacao_milhoes <span class="op">*</span> <span class="num">1000</span> <span class="kw">AS</span> pib_per_capita
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> pib_per_capita <span class="kw">DESC</span></div>
+
+        <p>Vamos ler essa query passo a passo:</p>
+        <ul>
+            <li><code>SELECT nome</code> — seleciona a coluna nome</li>
+            <li><code>pib_bilhoes_usd / populacao_milhoes * 1000</code> — calcula o PIB per capita em USD. Dividimos o PIB (em bilhões) pela população (em milhões) e multiplicamos por 1000 para ajustar as unidades.</li>
+            <li><code>AS pib_per_capita</code> — dá o nome "pib_per_capita" à coluna calculada. Sem o <code>AS</code>, a coluna apareceria com o nome da fórmula inteira, o que seria difícil de ler.</li>
+            <li><code>FROM paises</code> — da tabela paises</li>
+            <li><code>ORDER BY pib_per_capita DESC</code> — ordena do maior PIB per capita para o menor (você aprendeu ORDER BY na lição anterior)</li>
+        </ul>
+
+        <div class="concept-card tip">
+            <strong>AS (alias):</strong> sempre que você criar uma coluna calculada, use <code>AS nome_da_coluna</code> para dar um nome legível ao resultado. Esse nome é chamado de "alias" (apelido).
+        </div>
+    </div>
+
+    <!-- ====== 3. ROUND ====== -->
+    <div class="section fade-up">
+        <div class="section-title">ROUND — arredondando números</div>
+
+        <p>Quando você faz divisões, os resultados podem ter muitas casas decimais (ex: 12345.6789012). A função <code>ROUND</code> arredonda o número para o número de casas decimais que você quiser.</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome,
+       <span class="fn">ROUND</span>(pib_bilhoes_usd <span class="op">/</span> populacao_milhoes <span class="op">*</span> <span class="num">1000</span>, <span class="num">0</span>) <span class="kw">AS</span> pib_per_capita
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> pib_per_capita <span class="kw">DESC</span></div>
+
+        <p>A sintaxe é: <code>ROUND(valor, casas_decimais)</code></p>
+        <ul>
+            <li><code>ROUND(valor, 0)</code> — sem casas decimais (número inteiro)</li>
+            <li><code>ROUND(valor, 2)</code> — duas casas decimais (ex: 12345.68)</li>
+        </ul>
+
+        <p>No exemplo acima, <code>ROUND(..., 0)</code> arredonda o PIB per capita para um número inteiro, o que facilita a leitura.</p>
+    </div>
+
+    <!-- ====== 4. FUNÇÕES DE TEXTO ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Funções de texto</div>
+
+        <p>O SQL também tem funções para manipular textos. Veja as mais comuns:</p>
+
+        <p><strong>UPPER(texto)</strong> — converte para maiúsculas:</p>
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> <span class="fn">UPPER</span>(nome) <span class="kw">AS</span> nome_maiusculo
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">LIMIT</span> <span class="num">5</span></div>
+        <p>Resultado: 'Brasil' vira 'BRASIL', 'Argentina' vira 'ARGENTINA', e assim por diante.</p>
+
+        <p><strong>LOWER(texto)</strong> — converte para minúsculas. Funciona ao contrário do UPPER.</p>
+
+        <p><strong>LENGTH(texto)</strong> — conta o número de caracteres:</p>
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome, <span class="fn">LENGTH</span>(nome) <span class="kw">AS</span> caracteres
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> caracteres <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">5</span></div>
+        <p>Mostra os 5 países com nomes mais longos.</p>
+
+        <p><strong>|| (concatenar)</strong> — junta textos. O operador <code>||</code> funciona como uma cola que une pedaços de texto:</p>
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome <span class="op">||</span> <span class="str">' ('</span> <span class="op">||</span> codigo_iso <span class="op">||</span> <span class="str">')'</span> <span class="kw">AS</span> descricao
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">LIMIT</span> <span class="num">5</span></div>
+        <p>Resultado: 'Brasil (BRA)', 'Argentina (ARG)', etc. Estamos juntando o nome, um parêntese, o código ISO e outro parêntese.</p>
+
+        <p><strong>SUBSTR(texto, início, tamanho)</strong> — extrai uma parte do texto. <code>SUBSTR(nome, 1, 3)</code> pega os 3 primeiros caracteres do nome.</p>
+
+        <p><strong>REPLACE(texto, antigo, novo)</strong> — substitui parte do texto por outra. <code>REPLACE(nome, 'Brasil', 'BR')</code> trocaria 'Brasil' por 'BR'.</p>
+    </div>
+
+    <!-- ====== 5. DISTINCT ====== -->
+    <div class="section fade-up">
+        <div class="section-title">DISTINCT — removendo duplicatas</div>
+
+        <p>A tabela paises tem 30 países, mas quantos continentes diferentes existem? Se você fizer <code>SELECT continente FROM paises</code>, vai ver 30 linhas, com 'Europa', 'América do Sul', etc. aparecendo várias vezes.</p>
+
+        <p><code>DISTINCT</code> remove os valores repetidos:</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT DISTINCT</span> continente
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p>Agora cada continente aparece apenas uma vez. Sem o <code>DISTINCT</code>, 'América do Sul' apareceria várias vezes (uma para cada país sul-americano).</p>
+
+        <p>Você pode combinar com <code>ORDER BY</code> para organizar a lista:</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT DISTINCT</span> regiao
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> regiao</div>
+
+        <p>Isso mostra todas as regiões únicas em ordem alfabética.</p>
+    </div>
+
+    <!-- ====== 6. NULL ====== -->
+    <div class="section fade-up">
+        <div class="section-title">NULL — o valor "vazio"</div>
+
+        <p>Alguns campos no banco de dados estão vazios. Em SQL, "vazio" tem um nome especial: <code>NULL</code>.</p>
+
+        <p><code>NULL</code> não é zero, não é texto vazio (""), não é a palavra "nada". É a <strong>ausência de valor</strong> — significa que aquela informação não existe ou não foi preenchida.</p>
+
+        <p>Você já aprendeu a testar NULL com <code>IS NULL</code> e <code>IS NOT NULL</code> na lição sobre WHERE. Agora vamos ver como substituir NULLs por um valor padrão usando <code>COALESCE</code>:</p>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> nome,
+       <span class="fn">COALESCE</span>(ano_independencia, <span class="num">0</span>) <span class="kw">AS</span> independencia
+<span class="kw">FROM</span> <span class="tbl">paises</span></div>
+
+        <p><code>COALESCE(valor, substituto)</code> funciona assim: se <code>valor</code> for NULL, usa o <code>substituto</code> em vez de mostrar vazio. No exemplo acima, se <code>ano_independencia</code> for NULL, mostra 0.</p>
+
+        <div class="concept-card warn">
+            <strong>Cuidado:</strong> COALESCE não muda os dados no banco. Ele apenas muda o que aparece no resultado da query. O valor original continua sendo NULL.
+        </div>
+    </div>
+
+    <!-- ====== 7. FUNÇÕES DE DATA ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Funções de data (breve)</div>
+
+        <p>O SQLite (o banco que estamos usando) tem funções básicas para trabalhar com datas:</p>
+
+        <ul>
+            <li><code>DATE('now')</code> — retorna a data de hoje (ex: '2025-01-15')</li>
+            <li><code>strftime('%Y', data)</code> — extrai o ano de uma data</li>
+        </ul>
+
+        <div class="sql-block">
+<button class="copy-btn" onclick="copySQL(this)">Copiar</button>
+<span class="kw">SELECT</span> <span class="fn">DATE</span>(<span class="str">'now'</span>) <span class="kw">AS</span> hoje,
+       <span class="fn">strftime</span>(<span class="str">'%Y'</span>, <span class="str">'now'</span>) <span class="kw">AS</span> ano_atual</div>
+
+        <p>Não vamos nos aprofundar em datas agora, mas é útil saber que essas funções existem.</p>
+    </div>
+
+    <!-- ====== 8. RESUMO ====== -->
+    <div class="section fade-up">
+        <div class="concept-card purple">
+            <strong>Resumo:</strong> O <code>SELECT</code> não serve apenas para escolher colunas existentes — você pode criar colunas novas com cálculos (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>), funções de texto (<code>UPPER</code>, <code>LENGTH</code>, <code>||</code>), arredondamento (<code>ROUND</code>) e tratamento de valores vazios (<code>COALESCE</code>). Use <code>AS</code> para dar nomes legíveis às colunas calculadas e <code>DISTINCT</code> para remover duplicatas.
+        </div>
+    </div>
+
+    <!-- ====== 9. EDITOR COM EXEMPLOS ====== -->
+    <div class="section fade-up">
+        <div class="section-title">Experimente</div>
+
+        <p>Clique nos botões abaixo para carregar exemplos no editor. Leia cada query, tente entender o que ela faz, e depois execute.</p>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome,\n       ROUND(pib_bilhoes_usd / populacao_milhoes * 1000, 0) AS pib_per_capita\nFROM paises\nORDER BY pib_per_capita DESC\nLIMIT 10')">PIB per capita</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT UPPER(nome) AS nome_maiusculo,\n       LENGTH(nome) AS caracteres\nFROM paises\nORDER BY caracteres DESC\nLIMIT 10')">UPPER e LENGTH</button>
+            <button class="tag tag-ini" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT DISTINCT continente\nFROM paises\nORDER BY continente')">Continentes unicos</button>
+            <button class="tag tag-int" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome || \' (\' || codigo_iso || \')\' AS descricao,\n       ROUND(idh, 2) AS idh\nFROM paises\nORDER BY idh DESC\nLIMIT 10')">Concatenar nome + ISO</button>
+            <button class="tag tag-int" style="cursor:pointer;border:none" onclick="loadExample('editor-1','SELECT nome,\n       COALESCE(ano_independencia, 0) AS independencia\nFROM paises\nORDER BY independencia ASC\nLIMIT 10')">COALESCE</button>
+        </div>
+
+        <div class="sql-editor">
+            <textarea id="editor-1">SELECT nome,
+       ROUND(pib_bilhoes_usd / populacao_milhoes * 1000, 0) AS pib_per_capita
+FROM paises
+ORDER BY pib_per_capita DESC
+LIMIT 10</textarea>
+            <div class="editor-bar">
+                <small class="text-light opacity-75">Ctrl+Enter para executar</small>
+                <button class="btn-run" id="btn-1" onclick="executarSQL('editor-1','result-1','btn-1')">Executar</button>
+            </div>
+        </div>
+        <div id="result-1"></div>
+    </div>
+
+    <!-- ====== 10. DESAFIO ====== -->
+    <div class="challenge-box fade-up">
+        <h4>Desafio</h4>
+        <p class="challenge-desc">Calcule o <strong>PIB per capita</strong> de cada país (<code>pib_bilhoes_usd / populacao_milhoes * 1000</code>), arredondado para <strong>0 casas decimais</strong>, e mostre também o <strong>nome em maiúsculas</strong>. Ordene pelo PIB per capita do maior para o menor. Mostre apenas os <strong>10 primeiros</strong>.</p>
+
+        <p style="margin-top:0.75rem;font-size:0.9rem;color:#cbd5e1;">Dicas: use ROUND para arredondar, UPPER para maiúsculas, AS para nomear as colunas, ORDER BY DESC para ordenar e LIMIT para limitar.</p>
+
+        <div class="sql-block" style="margin-top:0.75rem;opacity:0.6;font-size:0.85rem">
+<span class="kw">SELECT</span> <span class="fn">UPPER</span>(???) <span class="kw">AS</span> nome_maiusculo,
+       <span class="fn">ROUND</span>(??? <span class="op">/</span> ??? <span class="op">*</span> <span class="num">1000</span>, <span class="num">0</span>) <span class="kw">AS</span> pib_per_capita
+<span class="kw">FROM</span> <span class="tbl">paises</span>
+<span class="kw">ORDER BY</span> ??? <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">???</span></div>
+    </div>
+
+    <!-- ====== NAVEGAÇÃO ====== -->
+    <div class="lesson-nav fade-up">
+        <div>
+            {% if prev_link %}
+            <a href="{{ prev_link }}" class="tag tag-ini" style="text-decoration:none;padding:8px 16px;font-size:0.9rem">Anterior</a>
+            {% endif %}
+        </div>
+        <div>
+            {% if next_link %}
+            <a href="{{ next_link }}" class="tag tag-ini" style="text-decoration:none;padding:8px 16px;font-size:0.9rem">Próxima</a>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    setupEditor('editor-1', 'result-1', 'btn-1');
+</script>
+{% endblock %}

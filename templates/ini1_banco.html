@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Licao 1 — O que e um Banco de Dados?{% endblock %}
+
+{% block content %}
+<div class="content-wrap">
+
+    <div class="lesson-header">
+        <span class="level-badge" style="background:var(--ini-bg);color:var(--ini)">🌱 INICIANTE</span>
+        <h1>O que e um Banco de Dados?</h1>
+        <p>Licao {{ licao }} · Entendendo tabelas, linhas e colunas antes de escrever qualquer codigo</p>
+    </div>
+
+    <!-- ====== COMECANDO PELO QUE VOCE JA CONHECE ====== -->
+    <div class="section">
+        <h2>Voce ja usou o Excel?</h2>
+
+        <p>Se voce ja abriu uma planilha no Excel ou no Google Sheets, voce ja entende a ideia principal por tras de um banco de dados. Vamos partir desse conhecimento.</p>
+
+        <p>No Excel, voce organiza informacoes em <strong>linhas</strong> e <strong>colunas</strong>. Cada coluna tem um titulo (nome, idade, cidade...) e cada linha contem os dados de um item. Um banco de dados funciona de forma muito parecida — mas e mais poderoso, mais rapido e consegue lidar com quantidades enormes de informacao.</p>
+    </div>
+
+    <!-- ====== O QUE E UMA TABELA ====== -->
+    <div class="section">
+        <h2>O que e uma tabela?</h2>
+
+        <p>Uma <strong>tabela</strong> e o equivalente a uma aba da planilha. Ela organiza dados sobre um mesmo assunto. Por exemplo, uma tabela chamada <code>paises</code> guarda informacoes sobre paises.</p>
+
+        <p>Dentro de uma tabela, existem dois conceitos fundamentais:</p>
+
+        <ul>
+            <li><strong>Coluna</strong> — representa uma caracteristica. Exemplos: <code>nome</code>, <code>continente</code>, <code>populacao_milhoes</code>, <code>idh</code>. Pense nas colunas como os titulos da planilha.</li>
+            <li><strong>Linha</strong> (ou <strong>registro</strong>) — representa um item completo. Cada linha e um pais, com todas as suas caracteristicas preenchidas.</li>
+        </ul>
+
+        <p>Veja como isso fica na pratica. A tabela abaixo e um trecho da tabela <code>paises</code> do nosso banco de dados:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>nome</th>
+                    <th>continente</th>
+                    <th>populacao_milhoes</th>
+                    <th>idh</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Brasil</td>
+                    <td>América do Sul</td>
+                    <td>214.3</td>
+                    <td>0.754</td>
+                </tr>
+                <tr>
+                    <td>Alemanha</td>
+                    <td>Europa</td>
+                    <td>83.2</td>
+                    <td>0.942</td>
+                </tr>
+                <tr>
+                    <td>Japão</td>
+                    <td>Ásia</td>
+                    <td>125.7</td>
+                    <td>0.925</td>
+                </tr>
+                <tr>
+                    <td>Nigéria</td>
+                    <td>África</td>
+                    <td>218.5</td>
+                    <td>0.535</td>
+                </tr>
+                <tr>
+                    <td>Argentina</td>
+                    <td>América do Sul</td>
+                    <td>45.8</td>
+                    <td>0.842</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="concept-card info">
+            <h4>Lendo a tabela</h4>
+            <p>Cada <strong>coluna</strong> e uma caracteristica: nome, continente, populacao, IDH. Cada <strong>linha</strong> e um pais completo. A primeira linha, por exemplo, nos diz que o Brasil fica na América do Sul, tem 214.3 milhoes de habitantes e IDH de 0.754.</p>
+        </div>
+    </div>
+
+    <!-- ====== O QUE E UM BANCO DE DADOS ====== -->
+    <div class="section">
+        <h2>E o banco de dados? O que e?</h2>
+
+        <p>Se uma tabela e como uma aba da planilha, o <strong>banco de dados</strong> e como o arquivo inteiro — um conjunto de tabelas que se relacionam entre si.</p>
+
+        <p>No nosso curso, usamos um banco de dados sobre <strong>Relacoes Internacionais</strong>. Ele contem as seguintes tabelas:</p>
+
+        <table class="visual-table">
+            <thead>
+                <tr>
+                    <th>Tabela</th>
+                    <th>O que contem</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>paises</code></td>
+                    <td>30 paises com populacao, PIB, IDH, continente, idioma oficial e mais</td>
+                </tr>
+                <tr>
+                    <td><code>organizacoes</code></td>
+                    <td>Organizacoes internacionais como ONU, MERCOSUL, OCDE, BRICS</td>
+                </tr>
+                <tr>
+                    <td><code>exportacoes</code></td>
+                    <td>Registros de exportacao: quem exportou o que, para quem, por quanto</td>
+                </tr>
+                <tr>
+                    <td><code>projetos_cooperacao</code></td>
+                    <td>Projetos internacionais de cooperacao entre paises</td>
+                </tr>
+                <tr>
+                    <td><code>missoes_diplomaticas</code></td>
+                    <td>Embaixadas e consulados ao redor do mundo</td>
+                </tr>
+                <tr>
+                    <td><code>indicadores</code></td>
+                    <td>Indicadores economicos e sociais ao longo dos anos</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>Essas tabelas se conectam. Por exemplo, a tabela <code>exportacoes</code> faz referencia aos paises da tabela <code>paises</code>. Isso permite cruzar informacoes de diferentes tabelas — algo que faremos nas licoes mais avancadas.</p>
+    </div>
+
+    <!-- ====== POR QUE SQL ====== -->
+    <div class="section">
+        <h2>Por que precisamos de SQL?</h2>
+
+        <p>Imagine que voce tem uma planilha com 1.000 linhas e 20 colunas. Para encontrar uma informacao especifica, voce precisaria rolar a planilha, usar filtros, talvez criar formulas. Funciona, mas e lento e trabalhoso.</p>
+
+        <p><strong>SQL</strong> (pronuncia-se "esse-que-ele" ou "sequel") e a linguagem usada para <strong>fazer perguntas ao banco de dados</strong>. Em vez de procurar manualmente, voce escreve uma pergunta e o banco responde instantaneamente.</p>
+
+        <p>Veja alguns exemplos de perguntas que o SQL consegue responder:</p>
+
+        <ul>
+            <li><strong>Quais paises tem IDH acima de 0.9?</strong> — O banco verifica os 30 paises e retorna apenas os que atendem ao criterio.</li>
+            <li><strong>Quanto o Brasil exportou para a China em 2023?</strong> — O banco cruza as tabelas de exportacoes e paises e encontra o valor.</li>
+            <li><strong>Quais organizacoes o Brasil participa?</strong> — O banco busca nos registros de membros e retorna a lista.</li>
+            <li><strong>Qual o PIB medio dos paises da Europa?</strong> — O banco calcula a media automaticamente.</li>
+        </ul>
+
+        <p>Cada uma dessas perguntas pode ser respondida com uma unica linha (ou poucas linhas) de SQL. Nas proximas licoes, voce vai aprender a escrever essas perguntas.</p>
+
+        <div class="concept-card tip">
+            <h4>Proxima licao</h4>
+            <p>Na proxima licao, voce vai aprender seu primeiro comando SQL: o <strong>SELECT</strong>. E com ele que voce diz ao banco de dados quais informacoes quer ver. E mais simples do que parece.</p>
+        </div>
+    </div>
+
+    <!-- ====== EXPLORE AS TABELAS ====== -->
+    <div class="section">
+        <h2>Antes de continuar...</h2>
+
+        <p>Recomendo que voce explore as tabelas do nosso banco de dados para se familiarizar com os dados que vamos usar ao longo do curso. Saber quais colunas existem vai facilitar muito o aprendizado.</p>
+
+        <p><a href="/tabelas" class="btn btn-primary">Explorar as tabelas do banco de dados</a></p>
+    </div>
+
+    <!-- ====== NAVEGACAO ====== -->
+    <div class="lesson-nav">
+        {% if prev_link %}<a href="{{ prev_link }}" class="btn btn-outline-secondary">&larr; Anterior</a>{% else %}<div></div>{% endif %}
+        {% if next_link %}<a href="{{ next_link }}" class="btn btn-primary">Proxima &rarr;</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
